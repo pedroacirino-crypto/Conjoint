@@ -10,6 +10,7 @@ import {
   ExternalLink,
   CircleDot,
   Loader2,
+  Settings,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useListSurveys } from "@/hooks/use-conjoint";
@@ -139,24 +140,33 @@ function SurveyCard({ survey, index }: { survey: SurveySummary; index: number })
       </div>
 
       {/* Actions */}
-      {hasData && (
-        <div className="px-6 pb-4 flex flex-wrap gap-2">
-          <Link
-            href="/analysis"
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            Ver Resultados
-          </Link>
-          <Link
-            href="/simulator"
-            className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
-          >
-            <FlaskConical className="w-3.5 h-3.5" />
-            Abrir Simulador
-          </Link>
-        </div>
-      )}
+      <div className="px-6 pb-4 flex flex-wrap gap-2">
+        <Link
+          href={`/surveys/${survey.id}`}
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
+        >
+          <Settings className="w-3.5 h-3.5" />
+          Configurações
+        </Link>
+        {hasData && (
+          <>
+            <Link
+              href="/analysis"
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              Ver Resultados
+            </Link>
+            <Link
+              href="/simulator"
+              className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
+            >
+              <FlaskConical className="w-3.5 h-3.5" />
+              Abrir Simulador
+            </Link>
+          </>
+        )}
+      </div>
     </motion.div>
   );
 }

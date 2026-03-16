@@ -10,13 +10,10 @@ import {
 import { useGetSurvey, useSurveyOffers, useSubmitSurveyChoice } from "@/hooks/use-conjoint";
 import { cn } from "@/lib/utils";
 import type { SurveyCard, Dimension } from "@workspace/api-client-react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 
-const SURVEY_ID = 1;
-const MAX_TASKS = 10;
-
-function getOrCreateSessionId(): string {
-  const key = "conjoint_session_id";
+function getOrCreateSessionId(surveyId: number): string {
+  const key = `conjoint_session_${surveyId}`;
   let id = sessionStorage.getItem(key);
   if (!id) {
     id = crypto.randomUUID();
@@ -45,7 +42,7 @@ function getLevelLabel(
 
 // ─── Completion Screen ─────────────────────────────────────────────────────────
 
-function CompletionScreen() {
+function CompletionScreen({ total }: { total: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -59,7 +56,7 @@ function CompletionScreen() {
       <h1 className="text-3xl font-bold text-foreground mb-3">Pesquisa concluída!</h1>
       <p className="text-muted-foreground text-base max-w-md mb-2">
         Você completou todas as{" "}
-        <strong className="text-foreground">{MAX_TASKS} comparações</strong>. Muito obrigado
+        <strong className="text-foreground">{total} comparações</strong>. Muito obrigado
         pela sua participação!
       </p>
       <p className="text-muted-foreground text-sm mb-8">
@@ -75,7 +72,8 @@ function CompletionScreen() {
         </Link>
         <button
           onClick={() => {
-            sessionStorage.removeItem("conjoint_session_id");
+            const surveyId = new URLSearchParams(window.location.search).get("s") || "1";
+            sessionStorage.removeItem(`conjoint_session_${surveyId}`);
             window.location.reload();
           }}
           className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-white border border-border text-foreground font-semibold hover:border-primary/40 hover:text-primary transition-colors"
@@ -163,7 +161,7 @@ function OfferCard({
       <div className="p-5 flex-1 space-y-3.5">
         {dimensions.map((dim, idx) => {
           const rawValue = card.attributes[dim.key];
-          const label = getLevelLabel(dim.key, rawValue, dimensions);
+          const displayLabel = getLevelLabel(dim.key, rawValue, dimensions);
           const isFirst = idx === 0;
 
           if (isFirst) {
@@ -174,7 +172,7 @@ function OfferCard({
               >
                 <span className="text-muted-foreground text-xs">{dim.displayName}</span>
                 <span className="text-2xl font-bold text-foreground tabular-nums">
-                  {label}
+                  {displayLabel}
                 </span>
               </div>
             );
@@ -184,7 +182,7 @@ function OfferCard({
             <AttributeRow
               key={dim.key}
               label={dim.displayName}
-              value={<span className="font-semibold text-xs text-foreground">{label}</span>}
+              value={<span className="font-semibold text-xs text-foreground">{displayLabel}</span>}
             />
           );
         })}
@@ -268,7 +266,12 @@ function OfferCardSkeleton() {
 // ─── Main Survey Component ─────────────────────────────────────────────────────
 
 export function Survey() {
-  const sessionId = useRef(getOrCreateSessionId()).current;
+  // Read survey ID from ?s= query param (defaults to 1)
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const surveyId = parseInt(params.get("s") || "1", 10);
+
+  const sessionId = useRef(getOrCreateSessionId(surveyId)).current;
 
   const [seenPairs, setSeenPairs] = useState<Set<string>>(new Set());
   const [sessionCount, setSessionCount] = useState(0);
@@ -277,8 +280,9 @@ export function Survey() {
 
   const seenStr = [...seenPairs].join(",");
 
-  const { data: surveyDetail } = useGetSurvey(SURVEY_ID);
+  const { data: surveyDetail, isLoading: isSurveyLoading } = useGetSurvey(surveyId);
   const dimensions = (surveyDetail?.dimensions ?? []) as Dimension[];
+  const maxTasks = surveyDetail?.tasksPerRespondent ?? 10;
 
   const {
     data: pairData,
@@ -286,13 +290,13 @@ export function Survey() {
     isError,
     refetch,
     isFetching,
-  } = useSurveyOffers(SURVEY_ID, seenStr);
+  } = useSurveyOffers(surveyId, seenStr);
 
   useEffect(() => {
     if (!isFetching) setSelectedSide(null);
   }, [isFetching]);
 
-  const { mutate: submitChoice, isPending: isSubmitting } = useSubmitSurveyChoice(SURVEY_ID);
+  const { mutate: submitChoice, isPending: isSubmitting } = useSubmitSurveyChoice(surveyId);
 
   const handleSelect = (side: "A" | "B") => {
     if (!pairData || isSubmitting || isComplete) return;
@@ -310,16 +314,14 @@ export function Survey() {
 
     setTimeout(() => {
       submitChoice(
-        { surveyId: SURVEY_ID, data: payload },
+        { surveyId, data: payload },
         {
           onSuccess: (data) => {
-            // Track this pair as seen
             setSeenPairs((prev) => new Set([...prev, pairKey(cardA.id, cardB.id)]));
             setSessionCount(data.sessionCount);
             if (data.isComplete) {
               setIsComplete(true);
             } else {
-              // Trigger refetch for next pair (seenStr will update)
               refetch();
             }
           },
@@ -328,7 +330,7 @@ export function Survey() {
     }, 500);
   };
 
-  if (isComplete) return <CompletionScreen />;
+  if (isComplete) return <CompletionScreen total={maxTasks} />;
 
   if (isError) {
     return (
@@ -338,7 +340,7 @@ export function Survey() {
         </div>
         <h2 className="text-xl font-bold mb-2">Erro ao carregar ofertas</h2>
         <p className="text-muted-foreground mb-6 text-sm">
-          Não foi possível gerar um novo par de ofertas.
+          Não foi possível gerar um novo par de ofertas. Verifique se a pesquisa tem cartões gerados.
         </p>
         <button
           onClick={() => refetch()}
@@ -350,7 +352,8 @@ export function Survey() {
     );
   }
 
-  const progress = (sessionCount / MAX_TASKS) * 100;
+  const progress = (sessionCount / maxTasks) * 100;
+  const surveyName = surveyDetail?.name ?? "Pesquisa";
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
@@ -359,6 +362,9 @@ export function Survey() {
         <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
           Qual oferta você prefere?
         </h1>
+        {!isSurveyLoading && (
+          <p className="text-xs text-muted-foreground/60 mb-1">{surveyName}</p>
+        )}
         <p className="text-muted-foreground text-sm max-w-lg mx-auto">
           Analise as características de cada plano e escolha a opção que faria mais sentido para
           o seu negócio.
@@ -370,7 +376,7 @@ export function Survey() {
         <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
           <span className="font-medium">Progresso</span>
           <span className="font-semibold text-foreground">
-            {sessionCount} / {MAX_TASKS}
+            {sessionCount} / {maxTasks}
           </span>
         </div>
         <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
@@ -382,7 +388,7 @@ export function Survey() {
           />
         </div>
         <div className="flex justify-between mt-2">
-          {Array.from({ length: MAX_TASKS }).map((_, i) => (
+          {Array.from({ length: maxTasks }).map((_, i) => (
             <div
               key={i}
               className={cn(
