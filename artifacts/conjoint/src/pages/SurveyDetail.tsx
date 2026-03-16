@@ -30,6 +30,7 @@ import {
   ToggleLeft,
   ToggleRight,
   RotateCcw,
+  Download,
 } from "lucide-react";
 import {
   useGetSurvey,
@@ -982,6 +983,14 @@ export function SurveyDetail() {
             <FlaskConical className="w-3.5 h-3.5" />
             Abrir Simulador
           </Link>
+          <a
+            href={`/api/surveys/${surveyId}/export`}
+            download
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Baixar dados (.csv)
+          </a>
         </div>
       )}
 
