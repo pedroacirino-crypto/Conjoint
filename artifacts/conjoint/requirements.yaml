@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For smooth page transitions and beautiful card interactions in the survey"
+  "recharts": "For rendering the conjoint analysis relative importance charts"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to cleanly merge tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/conjoint/public/images/hero-bg.png"
+    description: "Abstract minimal geometric background in deep navy blue and subtle emerald green gradients, very clean, fintech aesthetic, modern"
+    aspect_ratio: "16:9"
+  - path: "artifacts/conjoint/public/images/logo-icon.png"
+    description: "Minimalist modern fintech logo mark, geometric shapes, blue and teal, transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - The API hooks are generated and available in @workspace/api-client-react
+  - Assuming UI requires a polished, high-trust fintech aesthetic

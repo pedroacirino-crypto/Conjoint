@@ -1,0 +1,137 @@
+Prompt para iniciar no Replit
+
+Cole exatamente isso no AI Agent / Ghostwriter.
+
+Create a web application to run a pairwise conjoint experiment.
+
+The goal is to allow users to compare two product offers and choose their preferred option. The system will store the choices and later estimate customer preferences using a logistic regression model.
+
+Use the following stack:
+
+Frontend:
+Flask templates with simple HTML/CSS (no React for now)
+
+Backend:
+Python with Flask
+
+Database:
+SQLite
+
+Data analysis:
+Python with pandas and scikit-learn
+
+Functional requirements
+1. Offer Generator
+
+The system must randomly generate product offers based on predefined attributes.
+
+Attributes:
+
+price_rate = [1.5, 1.9, 2.3, 2.7]
+settlement_speed = ["D0", "D1"]
+pos_device = ["included", "not_included"]
+monthly_fee = [0, 10, 20]
+
+Each offer should randomly select one level for each attribute.
+
+Example offer:
+
+{
+"price_rate": 1.9,
+"settlement_speed": "D0",
+"pos_device": "included",
+"monthly_fee": 0
+}
+
+2. Survey Interface
+
+Create a page /survey that shows two offers side-by-side:
+
+Offer A
+Offer B
+
+Each offer displays:
+
+Price rate
+Settlement speed
+POS device
+Monthly fee
+
+The user must choose:
+
+Offer A
+
+Offer B
+
+3. Choice Recording
+
+Store each choice in a SQLite table called choices.
+
+Fields:
+
+id
+timestamp
+price_rate_A
+settlement_A
+pos_A
+monthly_fee_A
+price_rate_B
+settlement_B
+pos_B
+monthly_fee_B
+choice
+
+Where choice = "A" or "B".
+
+4. Next Task
+
+After the user selects an option, the system should:
+
+store the response
+
+generate a new random pair of offers
+
+display the next comparison
+
+5. Admin Analysis Page
+
+Create a route /analysis.
+
+This page should:
+
+load all responses from the database
+
+convert the data into feature differences between A and B
+
+run a logistic regression model using scikit-learn
+
+estimate coefficients for each attribute
+
+Display:
+
+attribute coefficients
+relative importance
+
+6. Project Structure
+
+Organize the project like this:
+
+app.py
+database.db
+templates/
+
+survey.html
+analysis.html
+
+7. UI
+
+The survey page should show two cards side-by-side with clear formatting.
+
+Buttons:
+
+Choose Offer A
+Choose Offer B
+
+8. Extra
+
+Automatically create the SQLite database if it does not exist.

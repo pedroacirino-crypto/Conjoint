@@ -1,15 +1,16 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: API para experimento de conjoint analysis
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: conjoint
+    description: Conjoint experiment operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,55 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /conjoint/offers:
+    get:
+      operationId: getOffers
+      tags: [conjoint]
+      summary: Generate a random pair of offers
+      description: Returns two randomly generated product offers
+      responses:
+        "200":
+          description: A pair of offers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfferPair"
+
+  /conjoint/choices:
+    post:
+      operationId: recordChoice
+      tags: [conjoint]
+      summary: Record a user choice
+      description: Stores the user's choice between offer A and B
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChoiceInput"
+      responses:
+        "201":
+          description: Choice recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChoiceResult"
+
+  /conjoint/analysis:
+    get:
+      operationId: getAnalysis
+      tags: [conjoint]
+      summary: Get logistic regression analysis
+      description: Runs logistic regression on stored choices and returns coefficients
+      responses:
+        "200":
+          description: Analysis results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +84,108 @@ components:
       required:
         - status
 
+    Offer:
+      type: object
+      properties:
+        priceRate:
+          type: number
+          description: "Taxa de processamento (ex: 1.5, 1.9, 2.3, 2.7)"
+        settlementSpeed:
+          type: string
+          description: "Velocidade de liquidação: D0 ou D1"
+        posDevice:
+          type: string
+          description: "Maquininha: included ou not_included"
+        monthlyFee:
+          type: number
+          description: "Taxa mensal em reais (0, 10 ou 20)"
+      required:
+        - priceRate
+        - settlementSpeed
+        - posDevice
+        - monthlyFee
+
+    OfferPair:
+      type: object
+      properties:
+        offerA:
+          $ref: "#/components/schemas/Offer"
+        offerB:
+          $ref: "#/components/schemas/Offer"
+      required:
+        - offerA
+        - offerB
+
+    ChoiceInput:
+      type: object
+      properties:
+        priceRateA:
+          type: number
+        settlementA:
+          type: string
+        posA:
+          type: string
+        monthlyFeeA:
+          type: number
+        priceRateB:
+          type: number
+        settlementB:
+          type: string
+        posB:
+          type: string
+        monthlyFeeB:
+          type: number
+        choice:
+          type: string
+          enum: ["A", "B"]
+      required:
+        - priceRateA
+        - settlementA
+        - posA
+        - monthlyFeeA
+        - priceRateB
+        - settlementB
+        - posB
+        - monthlyFeeB
+        - choice
+
+    ChoiceResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        message:
+          type: string
+      required:
+        - id
+        - message
+
+    CoefficientItem:
+      type: object
+      properties:
+        attribute:
+          type: string
+        coefficient:
+          type: number
+        relativeImportance:
+          type: number
+      required:
+        - attribute
+        - coefficient
+        - relativeImportance
+
+    AnalysisResult:
+      type: object
+      properties:
+        totalChoices:
+          type: integer
+        coefficients:
+          type: array
+          items:
+            $ref: "#/components/schemas/CoefficientItem"
+        message:
+          type: string
+      required:
+        - totalChoices
+        - coefficients
+        - message
