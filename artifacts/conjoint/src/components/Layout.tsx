@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BarChart3, FlaskConical, LayoutDashboard } from "lucide-react";
+import { BarChart3, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface LayoutProps {
@@ -12,8 +12,6 @@ export function Layout({ children }: LayoutProps) {
 
   const navItems = [
     { path: "/", label: "Painel", icon: LayoutDashboard },
-    { path: "/analysis", label: "Resultados", icon: BarChart3 },
-    { path: "/simulator", label: "Simulador", icon: FlaskConical },
   ];
 
   return (
@@ -56,7 +54,6 @@ export function Layout({ children }: LayoutProps) {
             })}
           </nav>
 
-          {/* Mobile Nav */}
           <nav className="md:hidden flex items-center gap-1">
             {navItems.map((item) => (
               <Link

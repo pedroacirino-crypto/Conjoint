@@ -882,14 +882,14 @@ export function SurveyDetail() {
       {hasResponses && (
         <div className="flex flex-wrap gap-2 mb-6">
           <Link
-            href="/analysis"
+            href={`/surveys/${surveyId}/analysis`}
             className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
           >
             <BarChart3 className="w-3.5 h-3.5" />
             Ver Resultados
           </Link>
           <Link
-            href="/simulator"
+            href={`/surveys/${surveyId}/simulator`}
             className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
           >
             <FlaskConical className="w-3.5 h-3.5" />

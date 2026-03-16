@@ -9,12 +9,12 @@ import {
   TrendingUp,
   AlertCircle,
   Loader2,
+  ArrowLeft,
 } from "lucide-react";
 import { useGetSurvey, useSimulateSurveyMarket } from "@/hooks/use-conjoint";
 import { cn, formatCurrency, formatPercentage } from "@/lib/utils";
 import type { SimulateProductResult, Dimension } from "@workspace/api-client-react";
-
-const SURVEY_ID = 1;
+import { Link, useParams } from "wouter";
 
 const PALETTE = ["#00A868", "#00875A", "#34D399", "#059669", "#6EE7B7"];
 
@@ -119,7 +119,6 @@ function ProductCard({
       transition={{ duration: 0.2 }}
       className="bg-card border border-border rounded-xl overflow-hidden shadow-sm"
     >
-      {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/20">
         <div className="flex items-center gap-2">
           <span
@@ -130,9 +129,7 @@ function ProductCard({
           </span>
           <input
             value={product.name}
-            onChange={(e) =>
-              onUpdate({ ...product, name: e.target.value })
-            }
+            onChange={(e) => onUpdate({ ...product, name: e.target.value })}
             className="bg-transparent font-semibold text-foreground text-sm focus:outline-none w-32"
             maxLength={20}
           />
@@ -147,7 +144,6 @@ function ProductCard({
         )}
       </div>
 
-      {/* Dynamic attribute selectors */}
       <div className="p-4 space-y-3.5">
         {dimensions.map((dim) => (
           <DimAttributeSelect
@@ -227,13 +223,15 @@ function ResultBar({
 }
 
 export function Simulator() {
-  const { data: surveyDetail, isLoading: surveyLoading } = useGetSurvey(SURVEY_ID);
+  const params = useParams<{ id: string }>();
+  const surveyId = parseInt(params.id || "0", 10);
+
+  const { data: surveyDetail, isLoading: surveyLoading } = useGetSurvey(surveyId);
   const dimensions = (surveyDetail?.dimensions ?? []) as Dimension[];
 
   const [products, setProducts] = useState<ProductConfig[]>([]);
   const [initialized, setInitialized] = useState(false);
 
-  // Init products once dimensions load
   if (!initialized && dimensions.length > 0) {
     setProducts([makeProduct(0, dimensions), makeProduct(1, dimensions)]);
     setInitialized(true);
@@ -259,7 +257,7 @@ export function Simulator() {
 
   const handleSimulate = () => {
     simulate({
-      surveyId: SURVEY_ID,
+      surveyId,
       data: {
         products: products.map((p) => ({
           name: p.name,
@@ -282,15 +280,27 @@ export function Simulator() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+      {/* Back */}
+      <Link
+        href={`/surveys/${surveyId}`}
+        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-6 transition-colors"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Voltar à pesquisa
+      </Link>
+
       {/* Header */}
       <div className="mb-7">
         <div className="flex items-center gap-2 text-primary text-xs font-semibold mb-2 uppercase tracking-wide">
           <FlaskConical className="w-4 h-4" />
           Simulador de Mercado
         </div>
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
+        <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1">
           Qual produto os clientes prefeririam?
         </h1>
+        {surveyDetail && (
+          <p className="text-sm text-muted-foreground font-medium mb-2">{surveyDetail.name}</p>
+        )}
         <p className="text-muted-foreground text-sm max-w-2xl">
           Configure os atributos de cada produto e o simulador usará as utilidades estimadas da
           pesquisa para calcular a probabilidade de escolha de cada opção.
@@ -413,4 +423,3 @@ export function Simulator() {
     </div>
   );
 }
-

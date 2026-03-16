@@ -1,4 +1,5 @@
 import { useSurveyAnalysis } from "@/hooks/use-conjoint";
+import { useGetSurvey } from "@/hooks/use-conjoint";
 import {
   BarChart,
   Bar,
@@ -9,13 +10,15 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import { AlertCircle, FileBarChart, Trophy, ArrowRight, BarChart3 } from "lucide-react";
-import { Link } from "wouter";
-
-const SURVEY_ID = 1;
+import { AlertCircle, FileBarChart, Trophy, ArrowLeft, BarChart3 } from "lucide-react";
+import { Link, useParams } from "wouter";
 
 export function Analysis() {
-  const { data: analysis, isLoading, isError } = useSurveyAnalysis(SURVEY_ID);
+  const params = useParams<{ id: string }>();
+  const surveyId = parseInt(params.id || "0", 10);
+
+  const { data: survey } = useGetSurvey(surveyId);
+  const { data: analysis, isLoading, isError } = useSurveyAnalysis(surveyId);
 
   if (isLoading) {
     return (
@@ -37,11 +40,11 @@ export function Analysis() {
           O modelo precisa de mais respostas para calcular a importância dos atributos.
         </p>
         <Link
-          href="/responder"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white font-medium hover:bg-primary/90 transition-colors"
+          href={`/surveys/${surveyId}`}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-border bg-white text-sm font-medium hover:border-primary/40 hover:text-primary transition-colors"
         >
-          Coletar mais dados
-          <ArrowRight className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" />
+          Voltar à pesquisa
         </Link>
       </div>
     );
@@ -58,11 +61,11 @@ export function Analysis() {
           Compartilhe o link da pesquisa para começar a coletar respostas.
         </p>
         <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white font-medium hover:bg-primary/90 transition-colors"
+          href={`/surveys/${surveyId}`}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-border bg-white text-sm font-medium hover:border-primary/40 hover:text-primary transition-colors"
         >
-          Ir ao Painel
-          <ArrowRight className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" />
+          Voltar à pesquisa
         </Link>
       </div>
     );
@@ -77,11 +80,11 @@ export function Analysis() {
         <h2 className="text-2xl font-bold mb-2">Dados insuficientes</h2>
         <p className="text-muted-foreground mb-4">{analysis.message}</p>
         <Link
-          href="/responder"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-white font-medium hover:bg-primary/90 transition-colors"
+          href={`/surveys/${surveyId}`}
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-border bg-white text-sm font-medium hover:border-primary/40 hover:text-primary transition-colors"
         >
-          Coletar mais respostas
-          <ArrowRight className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4" />
+          Voltar à pesquisa
         </Link>
       </div>
     );
@@ -100,8 +103,20 @@ export function Analysis() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {/* Back */}
+      <Link
+        href={`/surveys/${surveyId}`}
+        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-6 transition-colors"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        Voltar à pesquisa
+      </Link>
+
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground mb-2">Resultados da Análise</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-1">Resultados da Análise</h1>
+        {survey && (
+          <p className="text-sm text-muted-foreground mb-1 font-medium">{survey.name}</p>
+        )}
         <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
           Baseado em{" "}
           <span className="font-semibold text-foreground bg-muted px-2 py-0.5 rounded-md border border-border">
@@ -254,6 +269,14 @@ export function Analysis() {
               </p>
             </div>
           </div>
+
+          <Link
+            href={`/surveys/${surveyId}/simulator`}
+            className="flex items-center justify-between px-4 py-3.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:text-primary transition-colors text-sm font-medium text-muted-foreground"
+          >
+            <span>Abrir Simulador de Mercado</span>
+            <ArrowLeft className="w-4 h-4 rotate-180" />
+          </Link>
         </div>
       </div>
     </div>

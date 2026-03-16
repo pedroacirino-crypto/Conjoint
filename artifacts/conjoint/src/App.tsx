@@ -41,9 +41,9 @@ function App() {
                 <Switch>
                   <Route path="/" component={Home} />
                   <Route path="/surveys/new" component={SurveyBuilder} />
+                  <Route path="/surveys/:id/analysis" component={Analysis} />
+                  <Route path="/surveys/:id/simulator" component={Simulator} />
                   <Route path="/surveys/:id" component={SurveyDetail} />
-                  <Route path="/analysis" component={Analysis} />
-                  <Route path="/simulator" component={Simulator} />
                   <Route component={NotFound} />
                 </Switch>
               </Layout>

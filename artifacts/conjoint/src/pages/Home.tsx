@@ -158,14 +158,14 @@ function SurveyCard({ survey, index }: { survey: SurveySummary; index: number })
         {hasData && (
           <>
             <Link
-              href="/analysis"
+              href={`/surveys/${survey.id}/analysis`}
               className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
             >
               <BarChart3 className="w-3.5 h-3.5" />
               Ver Resultados
             </Link>
             <Link
-              href="/simulator"
+              href={`/surveys/${survey.id}/simulator`}
               className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
             >
               <FlaskConical className="w-3.5 h-3.5" />
