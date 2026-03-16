@@ -26,6 +26,7 @@ export * from "./offerPair";
 export * from "./productConfig";
 export * from "./productConfigPosDevice";
 export * from "./productConfigSettlementSpeed";
+export * from "./resetSurvey200";
 export * from "./simulateInput";
 export * from "./simulateProductResult";
 export * from "./simulateResult";

@@ -264,6 +264,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/SimulateResult"
 
+  /surveys/{surveyId}/reset:
+    post:
+      operationId: resetSurvey
+      tags: [surveys]
+      summary: Delete all collected responses and set survey status back to draft
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Survey reset to draft
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  survey:
+                    $ref: "#/components/schemas/Survey"
+                required: [survey]
+
   # ── Legacy conjoint (kept for backward compatibility) ─────────────────────────
 
   /conjoint/offers:

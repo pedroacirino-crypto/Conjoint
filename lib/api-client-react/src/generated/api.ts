@@ -27,6 +27,7 @@ import type {
   GetSurveyOffersParams,
   HealthStatus,
   OfferPair,
+  ResetSurvey200,
   SimulateInput,
   SimulateResult,
   Survey,
@@ -1091,6 +1092,90 @@ export const useSimulateSurveyMarket = <
   TContext
 > => {
   return useMutation(getSimulateSurveyMarketMutationOptions(options));
+};
+
+/**
+ * @summary Delete all collected responses and set survey status back to draft
+ */
+export const getResetSurveyUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/reset`;
+};
+
+export const resetSurvey = async (
+  surveyId: number,
+  options?: RequestInit,
+): Promise<ResetSurvey200> => {
+  return customFetch<ResetSurvey200>(getResetSurveyUrl(surveyId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getResetSurveyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetSurvey>>,
+    TError,
+    { surveyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof resetSurvey>>,
+  TError,
+  { surveyId: number },
+  TContext
+> => {
+  const mutationKey = ["resetSurvey"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof resetSurvey>>,
+    { surveyId: number }
+  > = (props) => {
+    const { surveyId } = props ?? {};
+
+    return resetSurvey(surveyId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResetSurveyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof resetSurvey>>
+>;
+
+export type ResetSurveyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete all collected responses and set survey status back to draft
+ */
+export const useResetSurvey = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof resetSurvey>>,
+    TError,
+    { surveyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof resetSurvey>>,
+  TError,
+  { surveyId: number },
+  TContext
+> => {
+  return useMutation(getResetSurveyMutationOptions(options));
 };
 
 /**

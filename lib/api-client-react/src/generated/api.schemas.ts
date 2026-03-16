@@ -226,3 +226,7 @@ export type GetSurveyOffersParams = {
    */
   seen?: string;
 };
+
+export type ResetSurvey200 = {
+  survey: Survey;
+};

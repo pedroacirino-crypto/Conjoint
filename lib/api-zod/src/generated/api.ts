@@ -336,6 +336,24 @@ export const SimulateSurveyMarketResponse = zod.object({
 });
 
 /**
+ * @summary Delete all collected responses and set survey status back to draft
+ */
+export const ResetSurveyParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const ResetSurveyResponse = zod.object({
+  survey: zod.object({
+    id: zod.number(),
+    name: zod.string(),
+    description: zod.string().nullish(),
+    tasksPerRespondent: zod.number(),
+    status: zod.string(),
+    createdAt: zod.string(),
+  }),
+});
+
+/**
  * @summary (Legacy) Generate a random pair of offers
  */
 export const GetOffersResponse = zod.object({

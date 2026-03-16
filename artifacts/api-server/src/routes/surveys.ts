@@ -583,6 +583,31 @@ router.post("/:id/simulate", async (req, res) => {
   });
 });
 
+// ─── POST /api/surveys/:id/reset ──────────────────────────────────────────────
+router.post("/:id/reset", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  if (isNaN(surveyId)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const [survey] = await db.select().from(surveysTable).where(eq(surveysTable.id, surveyId));
+  if (!survey) {
+    res.status(404).json({ error: "Pesquisa não encontrada" });
+    return;
+  }
+
+  await db.delete(choicesV2Table).where(eq(choicesV2Table.surveyId, surveyId));
+
+  const [updated] = await db
+    .update(surveysTable)
+    .set({ status: "draft" })
+    .where(eq(surveysTable.id, surveyId))
+    .returning();
+
+  res.json({ survey: updated });
+});
+
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 interface FeatureInfo {
