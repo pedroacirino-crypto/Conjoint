@@ -56,6 +56,49 @@ export interface ChoiceResult {
   isComplete: boolean;
 }
 
+export type ProductConfigSettlementSpeed =
+  (typeof ProductConfigSettlementSpeed)[keyof typeof ProductConfigSettlementSpeed];
+
+export const ProductConfigSettlementSpeed = {
+  D0: "D0",
+  D1: "D1",
+} as const;
+
+export type ProductConfigPosDevice =
+  (typeof ProductConfigPosDevice)[keyof typeof ProductConfigPosDevice];
+
+export const ProductConfigPosDevice = {
+  included: "included",
+  not_included: "not_included",
+} as const;
+
+export interface ProductConfig {
+  /** Nome do produto para exibição */
+  name: string;
+  priceRate: number;
+  settlementSpeed: ProductConfigSettlementSpeed;
+  posDevice: ProductConfigPosDevice;
+  monthlyFee: number;
+}
+
+export interface SimulateInput {
+  /** @minItems 1 */
+  products: ProductConfig[];
+}
+
+export interface SimulateProductResult {
+  name: string;
+  utility: number;
+  /** Probabilidade de escolha (0-100) */
+  probability: number;
+}
+
+export interface SimulateResult {
+  results: SimulateProductResult[];
+  totalChoices: number;
+  message: string;
+}
+
 export interface CoefficientItem {
   attribute: string;
   coefficient: number;

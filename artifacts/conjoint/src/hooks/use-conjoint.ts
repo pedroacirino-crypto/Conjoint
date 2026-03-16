@@ -3,6 +3,7 @@ import {
   useGetOffers, 
   useRecordChoice, 
   useGetAnalysis,
+  useSimulateMarket,
   getGetOffersQueryKey,
   getGetAnalysisQueryKey
 } from "@workspace/api-client-react";
@@ -42,3 +43,5 @@ export function useConjointAnalysis() {
     }
   });
 }
+
+export { useSimulateMarket };

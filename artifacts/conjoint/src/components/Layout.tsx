@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BarChart3, ListChecks, Home } from "lucide-react";
+import { BarChart3, ListChecks, Home, FlaskConical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 
@@ -15,6 +15,7 @@ export function Layout({ children }: LayoutProps) {
     { path: "/", label: "Início", icon: Home },
     { path: "/survey", label: "Pesquisa", icon: ListChecks },
     { path: "/analysis", label: "Resultados", icon: BarChart3 },
+    { path: "/simulator", label: "Simulador", icon: FlaskConical },
   ];
 
   return (

@@ -60,6 +60,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/ChoiceResult"
 
+  /conjoint/simulate:
+    post:
+      operationId: simulateMarket
+      tags: [conjoint]
+      summary: Simulate market share
+      description: Uses estimated utilities to predict choice probability for a set of product configurations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulateInput"
+      responses:
+        "200":
+          description: Simulation results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulateResult"
+
   /conjoint/analysis:
     get:
       operationId: getAnalysis
@@ -171,6 +191,71 @@ components:
         - message
         - sessionCount
         - isComplete
+
+    ProductConfig:
+      type: object
+      properties:
+        name:
+          type: string
+          description: "Nome do produto para exibição"
+        priceRate:
+          type: number
+        settlementSpeed:
+          type: string
+          enum: ["D0", "D1"]
+        posDevice:
+          type: string
+          enum: ["included", "not_included"]
+        monthlyFee:
+          type: number
+      required:
+        - name
+        - priceRate
+        - settlementSpeed
+        - posDevice
+        - monthlyFee
+
+    SimulateInput:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductConfig"
+          minItems: 1
+      required:
+        - products
+
+    SimulateProductResult:
+      type: object
+      properties:
+        name:
+          type: string
+        utility:
+          type: number
+        probability:
+          type: number
+          description: "Probabilidade de escolha (0-100)"
+      required:
+        - name
+        - utility
+        - probability
+
+    SimulateResult:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SimulateProductResult"
+        totalChoices:
+          type: integer
+        message:
+          type: string
+      required:
+        - results
+        - totalChoices
+        - message
 
     CoefficientItem:
       type: object

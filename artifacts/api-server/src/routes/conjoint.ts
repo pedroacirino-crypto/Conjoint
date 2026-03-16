@@ -135,6 +135,100 @@ router.get("/analysis", async (_req, res) => {
   });
 });
 
+// Helper to get model weights from stored choices
+async function getModelWeights(): Promise<{ weights: number[]; totalChoices: number }> {
+  const choices = await db.select().from(choicesTable);
+
+  if (choices.length < 5) {
+    return { weights: [0, 0, 0, 0], totalChoices: choices.length };
+  }
+
+  const X: number[][] = [];
+  const y: number[] = [];
+
+  for (const c of choices) {
+    const settlementAVal = c.settlementA === "D0" ? 1 : 0;
+    const settlementBVal = c.settlementB === "D0" ? 1 : 0;
+    const posAVal = c.posA === "included" ? 1 : 0;
+    const posBVal = c.posB === "included" ? 1 : 0;
+
+    X.push([
+      c.priceRateA - c.priceRateB,
+      settlementAVal - settlementBVal,
+      posAVal - posBVal,
+      c.monthlyFeeA - c.monthlyFeeB,
+    ]);
+    y.push(c.choice === "A" ? 1 : 0);
+  }
+
+  const weights = logisticRegressionFit(X, y);
+  return { weights, totalChoices: choices.length };
+}
+
+// Compute utility for a product using model weights
+function computeUtility(
+  product: { priceRate: number; settlementSpeed: string; posDevice: string; monthlyFee: number },
+  weights: number[]
+): number {
+  const settlementVal = product.settlementSpeed === "D0" ? 1 : 0;
+  const posVal = product.posDevice === "included" ? 1 : 0;
+  return (
+    weights[0] * product.priceRate +
+    weights[1] * settlementVal +
+    weights[2] * posVal +
+    weights[3] * product.monthlyFee
+  );
+}
+
+router.post("/simulate", async (req, res) => {
+  const { products } = req.body as {
+    products: Array<{
+      name: string;
+      priceRate: number;
+      settlementSpeed: string;
+      posDevice: string;
+      monthlyFee: number;
+    }>;
+  };
+
+  if (!Array.isArray(products) || products.length === 0) {
+    res.status(400).json({ error: "Pelo menos um produto é necessário" });
+    return;
+  }
+
+  const { weights, totalChoices } = await getModelWeights();
+
+  if (totalChoices < 5) {
+    res.json({
+      results: products.map((p) => ({ name: p.name, utility: 0, probability: (1 / products.length) * 100 })),
+      totalChoices,
+      message: `Dados insuficientes para simulação precisa (${totalChoices} respostas). Usando probabilidades iguais como estimativa.`,
+    });
+    return;
+  }
+
+  // Compute raw utilities
+  const utilities = products.map((p) => computeUtility(p, weights));
+
+  // Softmax for multinomial logit probabilities
+  const expUtils = utilities.map(Math.exp);
+  const sumExp = expUtils.reduce((a, b) => a + b, 0);
+
+  const results = products.map((p, i) => ({
+    name: p.name,
+    utility: Math.round(utilities[i] * 1000) / 1000,
+    probability: Math.round((expUtils[i] / sumExp) * 1000) / 10,
+  }));
+
+  results.sort((a, b) => b.probability - a.probability);
+
+  res.json({
+    results,
+    totalChoices,
+    message: `Simulação baseada em ${totalChoices} respostas coletadas.`,
+  });
+});
+
 function sigmoid(z: number): number {
   return 1 / (1 + Math.exp(-z));
 }

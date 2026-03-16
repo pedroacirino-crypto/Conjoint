@@ -22,6 +22,8 @@ import type {
   ChoiceResult,
   HealthStatus,
   OfferPair,
+  SimulateInput,
+  SimulateResult,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -260,6 +262,93 @@ export const useRecordChoice = <
   TContext
 > => {
   return useMutation(getRecordChoiceMutationOptions(options));
+};
+
+/**
+ * Uses estimated utilities to predict choice probability for a set of product configurations
+ * @summary Simulate market share
+ */
+export const getSimulateMarketUrl = () => {
+  return `/api/conjoint/simulate`;
+};
+
+export const simulateMarket = async (
+  simulateInput: SimulateInput,
+  options?: RequestInit,
+): Promise<SimulateResult> => {
+  return customFetch<SimulateResult>(getSimulateMarketUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(simulateInput),
+  });
+};
+
+export const getSimulateMarketMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof simulateMarket>>,
+    TError,
+    { data: BodyType<SimulateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof simulateMarket>>,
+  TError,
+  { data: BodyType<SimulateInput> },
+  TContext
+> => {
+  const mutationKey = ["simulateMarket"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof simulateMarket>>,
+    { data: BodyType<SimulateInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return simulateMarket(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SimulateMarketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof simulateMarket>>
+>;
+export type SimulateMarketMutationBody = BodyType<SimulateInput>;
+export type SimulateMarketMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Simulate market share
+ */
+export const useSimulateMarket = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof simulateMarket>>,
+    TError,
+    { data: BodyType<SimulateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof simulateMarket>>,
+  TError,
+  { data: BodyType<SimulateInput> },
+  TContext
+> => {
+  return useMutation(getSimulateMarketMutationOptions(options));
 };
 
 /**

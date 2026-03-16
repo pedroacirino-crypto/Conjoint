@@ -62,6 +62,37 @@ export const RecordChoiceBody = zod.object({
 });
 
 /**
+ * Uses estimated utilities to predict choice probability for a set of product configurations
+ * @summary Simulate market share
+ */
+
+export const SimulateMarketBody = zod.object({
+  products: zod
+    .array(
+      zod.object({
+        name: zod.string().describe("Nome do produto para exibição"),
+        priceRate: zod.number(),
+        settlementSpeed: zod.enum(["D0", "D1"]),
+        posDevice: zod.enum(["included", "not_included"]),
+        monthlyFee: zod.number(),
+      }),
+    )
+    .min(1),
+});
+
+export const SimulateMarketResponse = zod.object({
+  results: zod.array(
+    zod.object({
+      name: zod.string(),
+      utility: zod.number(),
+      probability: zod.number().describe("Probabilidade de escolha (0-100)"),
+    }),
+  ),
+  totalChoices: zod.number(),
+  message: zod.string(),
+});
+
+/**
  * Runs logistic regression on stored choices and returns coefficients
  * @summary Get logistic regression analysis
  */
