@@ -456,6 +456,90 @@ export const useUpdateSurvey = <
 };
 
 /**
+ * @summary Delete a survey and all its data
+ */
+export const getDeleteSurveyUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}`;
+};
+
+export const deleteSurvey = async (
+  surveyId: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteSurveyUrl(surveyId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSurveyMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSurvey>>,
+    TError,
+    { surveyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSurvey>>,
+  TError,
+  { surveyId: number },
+  TContext
+> => {
+  const mutationKey = ["deleteSurvey"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSurvey>>,
+    { surveyId: number }
+  > = (props) => {
+    const { surveyId } = props ?? {};
+
+    return deleteSurvey(surveyId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSurveyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSurvey>>
+>;
+
+export type DeleteSurveyMutationError = ErrorType<void>;
+
+/**
+ * @summary Delete a survey and all its data
+ */
+export const useDeleteSurvey = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSurvey>>,
+    TError,
+    { surveyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSurvey>>,
+  TError,
+  { surveyId: number },
+  TContext
+> => {
+  return useMutation(getDeleteSurveyMutationOptions(options));
+};
+
+/**
  * @summary Replace all dimensions for a survey
  */
 export const getSetSurveyDimensionsUrl = (surveyId: number) => {

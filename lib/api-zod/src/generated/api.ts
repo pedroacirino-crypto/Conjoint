@@ -127,6 +127,13 @@ export const UpdateSurveyResponse = zod.object({
 });
 
 /**
+ * @summary Delete a survey and all its data
+ */
+export const DeleteSurveyParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+/**
  * @summary Replace all dimensions for a survey
  */
 export const SetSurveyDimensionsParams = zod.object({

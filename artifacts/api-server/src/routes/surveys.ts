@@ -910,6 +910,27 @@ router.get("/:id/export", async (req, res) => {
 });
 
 // ─── POST /api/surveys/:id/reset ──────────────────────────────────────────────
+router.delete("/:id", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  if (isNaN(surveyId)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const [survey] = await db.select().from(surveysTable).where(eq(surveysTable.id, surveyId));
+  if (!survey) {
+    res.status(404).json({ error: "Pesquisa não encontrada" });
+    return;
+  }
+
+  await db.delete(choicesV2Table).where(eq(choicesV2Table.surveyId, surveyId));
+  await db.delete(cardsTable).where(eq(cardsTable.surveyId, surveyId));
+  await db.delete(dimensionsTable).where(eq(dimensionsTable.surveyId, surveyId));
+  await db.delete(surveysTable).where(eq(surveysTable.id, surveyId));
+
+  res.status(204).send();
+});
+
 router.post("/:id/reset", async (req, res) => {
   const surveyId = parseInt(req.params.id);
   if (isNaN(surveyId)) {

@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
@@ -40,8 +40,10 @@ import {
   useGenerateSurveyCards,
   useUpdateSurvey,
   useResetSurvey,
+  useDeleteSurvey,
   getGetSurveyQueryKey,
   getListSurveyCardsQueryKey,
+  getListSurveysQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -777,11 +779,21 @@ export function SurveyDetail() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { data: survey, isLoading, isError } = useGetSurvey(surveyId);
   const { mutate: updateSurvey } = useUpdateSurvey();
   const { mutate: resetSurveyMutation } = useResetSurvey();
+  const { mutate: deleteSurveyMutation, isPending: isDeleting } = useDeleteSurvey({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListSurveysQueryKey() });
+        navigate("/");
+      },
+    },
+  });
   const dimensions = (survey?.dimensions ?? []) as Dimension[];
   const surveyLink = useSurveyLink(surveyId);
   const hasResponses = (survey?.totalChoices ?? 0) > 0;
@@ -930,6 +942,41 @@ export function SurveyDetail() {
               </button>
               <button
                 onClick={() => setConfirmReset(false)}
+                className="text-xs font-medium text-muted-foreground hover:text-foreground px-2 py-0.5 rounded-md transition-colors"
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+
+          {/* Delete survey */}
+          {!editMode && !confirmDelete && (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              disabled={isDeleting}
+              className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-border bg-white hover:border-destructive/40 hover:text-destructive transition-colors text-muted-foreground disabled:opacity-50"
+            >
+              {isDeleting ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="w-3.5 h-3.5" />
+              )}
+              Excluir pesquisa
+            </button>
+          )}
+          {!editMode && confirmDelete && (
+            <div className="flex items-center gap-1.5 bg-destructive/5 border border-destructive/20 rounded-lg px-3 py-1.5">
+              <TriangleAlert className="w-3.5 h-3.5 text-destructive shrink-0" />
+              <span className="text-xs text-destructive font-medium">Excluir permanentemente?</span>
+              <button
+                onClick={() => deleteSurveyMutation({ surveyId })}
+                disabled={isDeleting}
+                className="text-xs font-semibold text-white bg-destructive hover:bg-destructive/90 px-2 py-0.5 rounded-md transition-colors disabled:opacity-60"
+              >
+                {isDeleting ? "Excluindo…" : "Sim, excluir"}
+              </button>
+              <button
+                onClick={() => setConfirmDelete(false)}
                 className="text-xs font-medium text-muted-foreground hover:text-foreground px-2 py-0.5 rounded-md transition-colors"
               >
                 Cancelar

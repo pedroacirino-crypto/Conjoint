@@ -105,6 +105,21 @@ paths:
                 $ref: "#/components/schemas/Survey"
         "404":
           description: Survey not found
+    delete:
+      operationId: deleteSurvey
+      tags: [surveys]
+      summary: Delete a survey and all its data
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Survey deleted
+        "404":
+          description: Survey not found
 
   /surveys/{surveyId}/dimensions:
     put:

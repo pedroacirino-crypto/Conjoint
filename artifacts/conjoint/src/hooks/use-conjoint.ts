@@ -10,10 +10,12 @@ import {
   useGetSurveyAnalysis,
   useRecordSurveyChoice,
   useSimulateSurveyMarket,
+  useDeleteSurvey,
   getGetOffersQueryKey,
   getGetAnalysisQueryKey,
   getGetSurveyOffersQueryKey,
   getGetSurveyAnalysisQueryKey,
+  getListSurveysQueryKey,
 } from "@workspace/api-client-react";
 
 // ─── Legacy hooks (kept for backward compatibility) ───────────────────────────
@@ -75,4 +77,15 @@ export function useSubmitSurveyChoice(surveyId: number) {
 
 export function useSurveyAnalysis(surveyId: number) {
   return useGetSurveyAnalysis(surveyId, { query: { retry: false } });
+}
+
+export function useDeleteSurveyMutation() {
+  const queryClient = useQueryClient();
+  return useDeleteSurvey({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListSurveysQueryKey() });
+      },
+    },
+  });
 }
