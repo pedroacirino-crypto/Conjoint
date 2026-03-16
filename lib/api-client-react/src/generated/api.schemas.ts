@@ -3,20 +3,119 @@
  * Do not edit manually.
  * Api
  * API para experimento de conjoint analysis
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 export interface HealthStatus {
   status: string;
 }
 
+export interface DimensionLevel {
+  value: string | number;
+  label: string;
+}
+
+export interface Dimension {
+  id: number;
+  surveyId: number;
+  key: string;
+  displayName: string;
+  levels: DimensionLevel[];
+  /** 1 = numeric dimension, 0 = categorical */
+  isNumeric: number;
+  sortOrder: number;
+}
+
+export interface SurveySummary {
+  id: number;
+  name: string;
+  description?: string | null;
+  status: string;
+  tasksPerRespondent: number;
+  totalChoices: number;
+  dimensionCount: number;
+  cardCount: number;
+  createdAt: string;
+}
+
+export interface SurveyListResult {
+  surveys: SurveySummary[];
+}
+
+export type SurveyDetail = SurveySummary & {
+  cardCount: number;
+  dimensions: Dimension[];
+};
+
+export interface CardAttributes {
+  [key: string]: string | number;
+}
+
+export interface SurveyCard {
+  id: number;
+  surveyId: number;
+  attributes: CardAttributes;
+}
+
+export interface CardPair {
+  cardA: SurveyCard;
+  cardB: SurveyCard;
+  /** How many times this pair has been compared so far */
+  pairCount: number;
+}
+
+export interface SurveyChoiceInput {
+  sessionId: string;
+  cardAId: number;
+  cardBId: number;
+  chosenCardId: number;
+}
+
+export interface ChoiceResult {
+  id: number;
+  message: string;
+  sessionCount: number;
+  isComplete: boolean;
+}
+
+export interface CoefficientItem {
+  attribute: string;
+  displayName: string;
+  coefficient: number;
+  relativeImportance: number;
+}
+
+export interface AnalysisResult {
+  totalChoices: number;
+  coefficients: CoefficientItem[];
+  message: string;
+}
+
+export interface SurveyProductConfig {
+  name: string;
+  attributes: CardAttributes;
+}
+
+export interface SurveySimulateInput {
+  /** @minItems 1 */
+  products: SurveyProductConfig[];
+}
+
+export interface SimulateProductResult {
+  name: string;
+  utility: number;
+  probability: number;
+}
+
+export interface SimulateResult {
+  results: SimulateProductResult[];
+  totalChoices: number;
+  message: string;
+}
+
 export interface Offer {
-  /** Taxa de processamento (ex: 1.5, 1.9, 2.3, 2.7) */
   priceRate: number;
-  /** Velocidade de liquidação: D0 ou D1 */
   settlementSpeed: string;
-  /** Maquininha: included ou not_included */
   posDevice: string;
-  /** Taxa mensal em reais (0, 10 ou 20) */
   monthlyFee: number;
 }
 
@@ -34,7 +133,6 @@ export const ChoiceInputChoice = {
 } as const;
 
 export interface ChoiceInput {
-  /** Identificador único da sessão do respondente */
   sessionId: string;
   priceRateA: number;
   settlementA: string;
@@ -45,15 +143,6 @@ export interface ChoiceInput {
   posB: string;
   monthlyFeeB: number;
   choice: ChoiceInputChoice;
-}
-
-export interface ChoiceResult {
-  id: number;
-  message: string;
-  /** Número de escolhas feitas nesta sessão */
-  sessionCount: number;
-  /** Indica se o respondente atingiu o limite de 10 tarefas */
-  isComplete: boolean;
 }
 
 export type ProductConfigSettlementSpeed =
@@ -73,7 +162,6 @@ export const ProductConfigPosDevice = {
 } as const;
 
 export interface ProductConfig {
-  /** Nome do produto para exibição */
   name: string;
   priceRate: number;
   settlementSpeed: ProductConfigSettlementSpeed;
@@ -86,27 +174,9 @@ export interface SimulateInput {
   products: ProductConfig[];
 }
 
-export interface SimulateProductResult {
-  name: string;
-  utility: number;
-  /** Probabilidade de escolha (0-100) */
-  probability: number;
-}
-
-export interface SimulateResult {
-  results: SimulateProductResult[];
-  totalChoices: number;
-  message: string;
-}
-
-export interface CoefficientItem {
-  attribute: string;
-  coefficient: number;
-  relativeImportance: number;
-}
-
-export interface AnalysisResult {
-  totalChoices: number;
-  coefficients: CoefficientItem[];
-  message: string;
-}
+export type GetSurveyOffersParams = {
+  /**
+   * Comma-separated list of already-seen pair keys (e.g. "1-5,3-7") to avoid repeats in this session
+   */
+  seen?: string;
+};

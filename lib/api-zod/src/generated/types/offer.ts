@@ -3,16 +3,12 @@
  * Do not edit manually.
  * Api
  * API para experimento de conjoint analysis
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export interface Offer {
-  /** Taxa de processamento (ex: 1.5, 1.9, 2.3, 2.7) */
   priceRate: number;
-  /** Velocidade de liquidação: D0 ou D1 */
   settlementSpeed: string;
-  /** Maquininha: included ou not_included */
   posDevice: string;
-  /** Taxa mensal em reais (0, 10 ou 20) */
   monthlyFee: number;
 }

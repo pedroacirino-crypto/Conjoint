@@ -1,0 +1,462 @@
+import { Router, type IRouter } from "express";
+import { db } from "@workspace/db";
+import {
+  surveysTable,
+  dimensionsTable,
+  cardsTable,
+  choicesV2Table,
+  type Card,
+  type Dimension,
+} from "@workspace/db";
+import { eq, sql } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+// ─── GET /api/surveys ──────────────────────────────────────────────────────────
+router.get("/", async (_req, res) => {
+  const surveys = await db.select().from(surveysTable);
+
+  const result = await Promise.all(
+    surveys.map(async (s) => {
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(choicesV2Table)
+        .where(eq(choicesV2Table.surveyId, s.id));
+      const [{ dimCount }] = await db
+        .select({ dimCount: sql<number>`count(*)::int` })
+        .from(dimensionsTable)
+        .where(eq(dimensionsTable.surveyId, s.id));
+      const [{ cardCount }] = await db
+        .select({ cardCount: sql<number>`count(*)::int` })
+        .from(cardsTable)
+        .where(eq(cardsTable.surveyId, s.id));
+      return { ...s, totalChoices: count, dimensionCount: dimCount, cardCount };
+    })
+  );
+
+  res.json({ surveys: result });
+});
+
+// ─── GET /api/surveys/:id ──────────────────────────────────────────────────────
+router.get("/:id", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const [survey] = await db
+    .select()
+    .from(surveysTable)
+    .where(eq(surveysTable.id, surveyId));
+
+  if (!survey) {
+    res.status(404).json({ error: "Pesquisa não encontrada" });
+    return;
+  }
+
+  const dimensions = await db
+    .select()
+    .from(dimensionsTable)
+    .where(eq(dimensionsTable.surveyId, surveyId))
+    .orderBy(dimensionsTable.sortOrder);
+
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(choicesV2Table)
+    .where(eq(choicesV2Table.surveyId, surveyId));
+
+  const [{ cardCount }] = await db
+    .select({ cardCount: sql<number>`count(*)::int` })
+    .from(cardsTable)
+    .where(eq(cardsTable.surveyId, surveyId));
+
+  res.json({ ...survey, totalChoices: count, cardCount, dimensions });
+});
+
+// ─── GET /api/surveys/:id/offers ───────────────────────────────────────────────
+// Query: ?seen=1-3,5-12  (pairs already seen this session, min-max notation)
+router.get("/:id/offers", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const seenRaw = (req.query.seen as string) || "";
+  const seenKeys = new Set<string>(
+    seenRaw ? seenRaw.split(",").filter(Boolean) : []
+  );
+
+  // Load all cards for this survey
+  const cards = await db
+    .select()
+    .from(cardsTable)
+    .where(eq(cardsTable.surveyId, surveyId));
+
+  if (cards.length < 2) {
+    res.status(400).json({ error: "Pesquisa não tem cards suficientes" });
+    return;
+  }
+
+  // Load pair counts: each row is {a: minId, b: maxId, cnt}
+  const pairCountRows = await db.execute<{ a: number; b: number; cnt: number }>(
+    sql`SELECT LEAST(card_a_id, card_b_id) as a,
+               GREATEST(card_a_id, card_b_id) as b,
+               COUNT(*)::int as cnt
+        FROM choices_v2
+        WHERE survey_id = ${surveyId}
+        GROUP BY 1, 2`
+  );
+  const pairCounts = new Map<string, number>();
+  for (const row of pairCountRows.rows) {
+    pairCounts.set(`${row.a}-${row.b}`, Number(row.cnt));
+  }
+
+  // Generate K candidate pairs, pick by inverse-frequency weighting
+  const K = 40;
+  const candidates: Array<{ a: Card; b: Card; weight: number; key: string }> = [];
+
+  for (let attempt = 0; attempt < K * 3 && candidates.length < K; attempt++) {
+    const idxA = Math.floor(Math.random() * cards.length);
+    let idxB = Math.floor(Math.random() * (cards.length - 1));
+    if (idxB >= idxA) idxB++;
+
+    const a = cards[idxA];
+    const b = cards[idxB];
+    const key = `${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
+
+    if (seenKeys.has(key)) continue;
+
+    const count = pairCounts.get(key) ?? 0;
+    const weight = 1 / (count + 1);
+    candidates.push({ a, b, weight, key });
+  }
+
+  if (candidates.length === 0) {
+    // Fallback: ignore seen constraint (session exhausted all options)
+    const idxA = Math.floor(Math.random() * cards.length);
+    let idxB = Math.floor(Math.random() * (cards.length - 1));
+    if (idxB >= idxA) idxB++;
+    const a = cards[idxA];
+    const b = cards[idxB];
+    const key = `${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
+    res.json({ cardA: a, cardB: b, pairCount: pairCounts.get(key) ?? 0 });
+    return;
+  }
+
+  // Weighted random selection
+  const totalWeight = candidates.reduce((sum, c) => sum + c.weight, 0);
+  let r = Math.random() * totalWeight;
+  let selected = candidates[candidates.length - 1];
+  for (const candidate of candidates) {
+    r -= candidate.weight;
+    if (r <= 0) {
+      selected = candidate;
+      break;
+    }
+  }
+
+  res.json({
+    cardA: selected.a,
+    cardB: selected.b,
+    pairCount: pairCounts.get(selected.key) ?? 0,
+  });
+});
+
+// ─── POST /api/surveys/:id/choices ────────────────────────────────────────────
+router.post("/:id/choices", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const { sessionId, cardAId, cardBId, chosenCardId } = req.body as {
+    sessionId: string;
+    cardAId: number;
+    cardBId: number;
+    chosenCardId: number;
+  };
+
+  if (!sessionId || !cardAId || !cardBId || !chosenCardId) {
+    res.status(400).json({ error: "sessionId, cardAId, cardBId e chosenCardId são obrigatórios" });
+    return;
+  }
+
+  if (chosenCardId !== cardAId && chosenCardId !== cardBId) {
+    res.status(400).json({ error: "chosenCardId deve ser cardAId ou cardBId" });
+    return;
+  }
+
+  // Load survey to get tasksPerRespondent
+  const [survey] = await db
+    .select()
+    .from(surveysTable)
+    .where(eq(surveysTable.id, surveyId));
+
+  if (!survey) {
+    res.status(404).json({ error: "Pesquisa não encontrada" });
+    return;
+  }
+
+  // Check session limit
+  const [{ sessionCount }] = await db
+    .select({ sessionCount: sql<number>`count(*)::int` })
+    .from(choicesV2Table)
+    .where(
+      sql`survey_id = ${surveyId} AND session_id = ${sessionId}`
+    );
+
+  if (sessionCount >= survey.tasksPerRespondent) {
+    res.status(400).json({
+      error: `Limite de ${survey.tasksPerRespondent} tarefas atingido para esta sessão`,
+    });
+    return;
+  }
+
+  const [inserted] = await db
+    .insert(choicesV2Table)
+    .values({ surveyId, sessionId, cardAId, cardBId, chosenCardId })
+    .returning({ id: choicesV2Table.id });
+
+  const newCount = sessionCount + 1;
+  res.status(201).json({
+    id: inserted.id,
+    message: "Escolha registrada com sucesso",
+    sessionCount: newCount,
+    isComplete: newCount >= survey.tasksPerRespondent,
+  });
+});
+
+// ─── GET /api/surveys/:id/analysis ────────────────────────────────────────────
+router.get("/:id/analysis", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+
+  const dimensions = await db
+    .select()
+    .from(dimensionsTable)
+    .where(eq(dimensionsTable.surveyId, surveyId))
+    .orderBy(dimensionsTable.sortOrder);
+
+  if (dimensions.length === 0) {
+    res.status(404).json({ error: "Pesquisa não encontrada" });
+    return;
+  }
+
+  const choices = await db
+    .select()
+    .from(choicesV2Table)
+    .where(eq(choicesV2Table.surveyId, surveyId));
+
+  if (choices.length < 5) {
+    res.json({
+      totalChoices: choices.length,
+      coefficients: [],
+      message: `Dados insuficientes para análise. Colete pelo menos 5 respostas (atual: ${choices.length}).`,
+    });
+    return;
+  }
+
+  // Load all cards used in choices
+  const cardIds = [...new Set(choices.flatMap((c) => [c.cardAId, c.cardBId]))];
+  const cards = await db
+    .select()
+    .from(cardsTable)
+    .where(sql`id = ANY(${sql.raw(`ARRAY[${cardIds.join(",")}]`)})`);
+  const cardMap = new Map(cards.map((c) => [c.id, c]));
+
+  // Build feature matrix using dynamic dimensions
+  const features = buildFeatureNames(dimensions);
+  const X: number[][] = [];
+  const y: number[] = [];
+
+  for (const choice of choices) {
+    const cardA = cardMap.get(choice.cardAId);
+    const cardB = cardMap.get(choice.cardBId);
+    if (!cardA || !cardB) continue;
+
+    const row = computeFeatureDiff(cardA, cardB, dimensions);
+    X.push(row);
+    y.push(choice.chosenCardId === choice.cardAId ? 1 : 0);
+  }
+
+  const coefficients = logisticRegressionFit(X, y);
+  const absCoeffs = coefficients.map(Math.abs);
+  const totalAbs = absCoeffs.reduce((a, b) => a + b, 0);
+
+  const result = features.map((feat, i) => ({
+    attribute: feat.key,
+    displayName: feat.displayName,
+    coefficient: Math.round(coefficients[i] * 10000) / 10000,
+    relativeImportance: totalAbs > 0 ? Math.round((absCoeffs[i] / totalAbs) * 1000) / 10 : 0,
+  }));
+
+  result.sort((a, b) => Math.abs(b.coefficient) - Math.abs(a.coefficient));
+
+  res.json({
+    totalChoices: choices.length,
+    coefficients: result,
+    message: `Análise baseada em ${choices.length} comparações.`,
+  });
+});
+
+// ─── POST /api/surveys/:id/simulate ───────────────────────────────────────────
+router.post("/:id/simulate", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const { products } = req.body as {
+    products: Array<{ name: string; attributes: Record<string, string | number> }>;
+  };
+
+  if (!Array.isArray(products) || products.length === 0) {
+    res.status(400).json({ error: "Pelo menos um produto é necessário" });
+    return;
+  }
+
+  const dimensions = await db
+    .select()
+    .from(dimensionsTable)
+    .where(eq(dimensionsTable.surveyId, surveyId))
+    .orderBy(dimensionsTable.sortOrder);
+
+  const choices = await db
+    .select()
+    .from(choicesV2Table)
+    .where(eq(choicesV2Table.surveyId, surveyId));
+
+  if (choices.length < 5) {
+    res.json({
+      results: products.map((p) => ({
+        name: p.name,
+        utility: 0,
+        probability: (1 / products.length) * 100,
+      })),
+      totalChoices: choices.length,
+      message: `Dados insuficientes (${choices.length} respostas). Usando probabilidades iguais.`,
+    });
+    return;
+  }
+
+  const cardIds = [...new Set(choices.flatMap((c) => [c.cardAId, c.cardBId]))];
+  const cards = await db
+    .select()
+    .from(cardsTable)
+    .where(sql`id = ANY(${sql.raw(`ARRAY[${cardIds.join(",")}]`)})`);
+  const cardMap = new Map(cards.map((c) => [c.id, c]));
+
+  const X: number[][] = [];
+  const y: number[] = [];
+  for (const choice of choices) {
+    const cardA = cardMap.get(choice.cardAId);
+    const cardB = cardMap.get(choice.cardBId);
+    if (!cardA || !cardB) continue;
+    X.push(computeFeatureDiff(cardA, cardB, dimensions));
+    y.push(choice.chosenCardId === choice.cardAId ? 1 : 0);
+  }
+
+  const weights = logisticRegressionFit(X, y);
+
+  const utilities = products.map((p) => {
+    const features = buildFeatureNames(dimensions);
+    let utility = 0;
+    for (let i = 0; i < features.length; i++) {
+      const feat = features[i];
+      utility += weights[i] * encodeLevel(p.attributes[feat.dimKey], feat, dimensions);
+    }
+    return utility;
+  });
+
+  const expUtils = utilities.map(Math.exp);
+  const sumExp = expUtils.reduce((a, b) => a + b, 0);
+
+  const results = products.map((p, i) => ({
+    name: p.name,
+    utility: Math.round(utilities[i] * 1000) / 1000,
+    probability: Math.round((expUtils[i] / sumExp) * 1000) / 10,
+  }));
+  results.sort((a, b) => b.probability - a.probability);
+
+  res.json({
+    results,
+    totalChoices: choices.length,
+    message: `Simulação baseada em ${choices.length} respostas coletadas.`,
+  });
+});
+
+// ─── Helpers ───────────────────────────────────────────────────────────────────
+
+interface FeatureInfo {
+  key: string;
+  dimKey: string;
+  displayName: string;
+  isNumeric: boolean;
+  levelIndex?: number; // for binary categorical encoding
+}
+
+function buildFeatureNames(dimensions: Dimension[]): FeatureInfo[] {
+  const features: FeatureInfo[] = [];
+  for (const dim of dimensions) {
+    if (dim.isNumeric) {
+      features.push({ key: dim.key, dimKey: dim.key, displayName: dim.displayName, isNumeric: true });
+    } else {
+      // Binary: one feature comparing first vs other levels
+      // For 2 levels: levels[0] encodes as 1, levels[1] as 0 → one feature
+      // For >2 levels: one feature per level except the last (baseline)
+      const levels = dim.levels as Array<{ value: string | number; label: string }>;
+      if (levels.length === 2) {
+        features.push({ key: dim.key, dimKey: dim.key, displayName: dim.displayName, isNumeric: false, levelIndex: 0 });
+      } else {
+        for (let li = 0; li < levels.length - 1; li++) {
+          features.push({
+            key: `${dim.key}_${levels[li].value}`,
+            dimKey: dim.key,
+            displayName: `${dim.displayName} — ${levels[li].label}`,
+            isNumeric: false,
+            levelIndex: li,
+          });
+        }
+      }
+    }
+  }
+  return features;
+}
+
+function encodeLevel(
+  rawValue: string | number | undefined,
+  feat: FeatureInfo,
+  dimensions: Dimension[]
+): number {
+  if (rawValue === undefined) return 0;
+  if (feat.isNumeric) return Number(rawValue);
+
+  const dim = dimensions.find((d) => d.key === feat.dimKey)!;
+  const levels = dim.levels as Array<{ value: string | number; label: string }>;
+
+  if (feat.levelIndex !== undefined) {
+    // Binary: 1 if this value matches level[levelIndex], 0 otherwise
+    return String(rawValue) === String(levels[feat.levelIndex].value) ? 1 : 0;
+  }
+  return 0;
+}
+
+function computeFeatureDiff(cardA: Card, cardB: Card, dimensions: Dimension[]): number[] {
+  const features = buildFeatureNames(dimensions);
+  return features.map((feat) => {
+    const vA = encodeLevel(cardA.attributes[feat.dimKey], feat, dimensions);
+    const vB = encodeLevel(cardB.attributes[feat.dimKey], feat, dimensions);
+    return vA - vB;
+  });
+}
+
+function sigmoid(z: number): number {
+  return 1 / (1 + Math.exp(-z));
+}
+
+function logisticRegressionFit(X: number[][], y: number[], lr = 0.1, iters = 1000): number[] {
+  const n = X.length;
+  const m = X[0]?.length ?? 0;
+  let weights = new Array(m).fill(0);
+  let bias = 0;
+
+  for (let iter = 0; iter < iters; iter++) {
+    const gradW = new Array(m).fill(0);
+    let gradB = 0;
+    for (let i = 0; i < n; i++) {
+      const z = X[i].reduce((sum, xi, j) => sum + xi * weights[j], 0) + bias;
+      const error = sigmoid(z) - y[i];
+      for (let j = 0; j < m; j++) gradW[j] += error * X[i][j];
+      gradB += error;
+    }
+    for (let j = 0; j < m; j++) weights[j] -= (lr / n) * gradW[j];
+    bias -= (lr / n) * gradB;
+  }
+
+  return weights;
+}
+
+export default router;

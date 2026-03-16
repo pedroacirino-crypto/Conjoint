@@ -3,14 +3,19 @@
  * Do not edit manually.
  * Api
  * API para experimento de conjoint analysis
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export * from "./analysisResult";
+export * from "./cardAttributes";
+export * from "./cardPair";
 export * from "./choiceInput";
 export * from "./choiceInputChoice";
 export * from "./choiceResult";
 export * from "./coefficientItem";
+export * from "./dimension";
+export * from "./dimensionLevel";
+export * from "./getSurveyOffersParams";
 export * from "./healthStatus";
 export * from "./offer";
 export * from "./offerPair";
@@ -20,3 +25,10 @@ export * from "./productConfigSettlementSpeed";
 export * from "./simulateInput";
 export * from "./simulateProductResult";
 export * from "./simulateResult";
+export * from "./surveyCard";
+export * from "./surveyChoiceInput";
+export * from "./surveyDetail";
+export * from "./surveyListResult";
+export * from "./surveyProductConfig";
+export * from "./surveySimulateInput";
+export * from "./surveySummary";

@@ -9,13 +9,15 @@ import {
   Users,
   ExternalLink,
   CircleDot,
+  Loader2,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { useConjointAnalysis } from "@/hooks/use-conjoint";
+import { useListSurveys } from "@/hooks/use-conjoint";
+import type { SurveySummary } from "@workspace/api-client-react";
 
-function useSurveyLink() {
+function useSurveyLink(surveyId: number) {
   const base = import.meta.env.BASE_URL?.replace(/\/$/, "") ?? "";
-  return `${window.location.origin}${base}/responder`;
+  return `${window.location.origin}${base}/responder?s=${surveyId}`;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -51,39 +53,51 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-function SurveyCard() {
-  const surveyLink = useSurveyLink();
-  const { data: analysis, isLoading } = useConjointAnalysis();
-
-  const totalResponses = analysis?.totalChoices ?? 0;
-  const hasData = totalResponses > 0;
+function SurveyCard({ survey, index }: { survey: SurveySummary; index: number }) {
+  const surveyLink = useSurveyLink(survey.id);
+  const hasData = survey.totalChoices > 0;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
+      transition={{ duration: 0.35, delay: index * 0.05 }}
       className="bg-card border border-border rounded-xl shadow-sm overflow-hidden"
     >
       {/* Header */}
       <div className="px-6 py-4 border-b border-border flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <Users className="w-4.5 h-4.5 text-primary" />
+            <Users className="w-4 h-4 text-primary" />
           </div>
           <div>
             <h2 className="font-semibold text-foreground text-sm leading-tight">
-              Pesquisa 1 — Maquininhas de Pagamento
+              {survey.name}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Conjoint Analysis · 4 atributos · 10 tarefas por respondente
+              Conjoint Analysis · {survey.dimensionCount} atributos · {survey.tasksPerRespondent} tarefas por respondente
             </p>
           </div>
         </div>
 
-        <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
-          <CircleDot className="w-3 h-3 animate-pulse" />
-          Ativa
+        <span
+          className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${
+            survey.status === "active"
+              ? "bg-primary/10 text-primary border-primary/20"
+              : "bg-muted text-muted-foreground border-border"
+          }`}
+        >
+          {survey.status === "active" ? (
+            <>
+              <CircleDot className="w-3 h-3 animate-pulse" />
+              Ativa
+            </>
+          ) : (
+            <>
+              <CircleDot className="w-3 h-3" />
+              {survey.status === "draft" ? "Rascunho" : "Encerrada"}
+            </>
+          )}
         </span>
       </div>
 
@@ -91,19 +105,15 @@ function SurveyCard() {
       <div className="px-6 py-4 grid grid-cols-3 divide-x divide-border border-b border-border">
         <Stat
           label="Respostas"
-          value={isLoading ? "—" : String(totalResponses)}
+          value={String(survey.totalChoices)}
           sub="tarefas registradas"
         />
         <Stat
           label="Atributos"
-          value="4"
-          sub="taxa, recebimento, POS, mensalidade"
+          value={String(survey.dimensionCount)}
+          sub={`${survey.cardCount} cartões gerados`}
         />
-        <Stat
-          label="Modelo"
-          value="Logit"
-          sub="regressão logística binária"
-        />
+        <Stat label="Modelo" value="Logit" sub="regressão logística binária" />
       </div>
 
       {/* Link row */}
@@ -162,6 +172,9 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
 }
 
 export function Home() {
+  const { data, isLoading } = useListSurveys();
+  const surveys = data?.surveys ?? [];
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Page header */}
@@ -173,9 +186,18 @@ export function Home() {
       </div>
 
       {/* Survey list */}
-      <div className="space-y-4">
-        <SurveyCard />
-      </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-20 text-muted-foreground gap-2">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          <span className="text-sm">Carregando pesquisas...</span>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {surveys.map((s, i) => (
+            <SurveyCard key={s.id} survey={s} index={i} />
+          ))}
+        </div>
+      )}
 
       {/* Add new — placeholder */}
       <div className="mt-6">

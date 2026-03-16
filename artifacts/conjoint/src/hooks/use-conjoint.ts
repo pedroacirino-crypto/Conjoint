@@ -1,47 +1,78 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { 
-  useGetOffers, 
-  useRecordChoice, 
+import {
+  useGetOffers,
+  useRecordChoice,
   useGetAnalysis,
   useSimulateMarket,
+  useListSurveys,
+  useGetSurvey,
+  useGetSurveyOffers,
+  useGetSurveyAnalysis,
+  useRecordSurveyChoice,
+  useSimulateSurveyMarket,
   getGetOffersQueryKey,
-  getGetAnalysisQueryKey
+  getGetAnalysisQueryKey,
+  getGetSurveyOffersQueryKey,
+  getGetSurveyAnalysisQueryKey,
 } from "@workspace/api-client-react";
 
-// Wrapper hooks to provide shared functionality like cache invalidation
-// and domain-specific state management.
+// ─── Legacy hooks (kept for backward compatibility) ───────────────────────────
 
 export function useConjointOffers() {
   return useGetOffers({
-    query: {
-      // Don't refetch on window focus while users are mid-choice
-      refetchOnWindowFocus: false,
-      staleTime: Infinity, // Keep offers fresh until explicitly invalidated/refetched
-    }
+    query: { refetchOnWindowFocus: false, staleTime: Infinity },
   });
 }
 
 export function useSubmitChoice() {
   const queryClient = useQueryClient();
-  
   return useRecordChoice({
     mutation: {
       onSuccess: () => {
-        // Invalidate analysis data so it's fresh when we visit the dashboard
         queryClient.invalidateQueries({ queryKey: getGetAnalysisQueryKey() });
-        // Force a refetch of offers for the next round
         queryClient.invalidateQueries({ queryKey: getGetOffersQueryKey() });
-      }
-    }
+      },
+    },
   });
 }
 
 export function useConjointAnalysis() {
-  return useGetAnalysis({
-    query: {
-      retry: false, // Don't retry endlessly if there's no data yet
-    }
-  });
+  return useGetAnalysis({ query: { retry: false } });
 }
 
 export { useSimulateMarket };
+
+// ─── New survey-based hooks ───────────────────────────────────────────────────
+
+export { useListSurveys, useGetSurvey, useSimulateSurveyMarket };
+
+export function useSurveyOffers(surveyId: number, seen: string) {
+  return useGetSurveyOffers(
+    surveyId,
+    { seen: seen || undefined },
+    {
+      query: {
+        refetchOnWindowFocus: false,
+        staleTime: Infinity,
+        queryKey: getGetSurveyOffersQueryKey(surveyId, { seen: seen || undefined }),
+      },
+    },
+  );
+}
+
+export function useSubmitSurveyChoice(surveyId: number) {
+  const queryClient = useQueryClient();
+  return useRecordSurveyChoice({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: getGetSurveyAnalysisQueryKey(surveyId),
+        });
+      },
+    },
+  });
+}
+
+export function useSurveyAnalysis(surveyId: number) {
+  return useGetSurveyAnalysis(surveyId, { query: { retry: false } });
+}

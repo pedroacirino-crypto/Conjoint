@@ -3,12 +3,11 @@
  * Do not edit manually.
  * Api
  * API para experimento de conjoint analysis
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -16,40 +15,196 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Returns two randomly generated product offers
- * @summary Generate a random pair of offers
+ * @summary List all surveys
+ */
+export const ListSurveysResponse = zod.object({
+  surveys: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      description: zod.string().nullish(),
+      status: zod.string(),
+      tasksPerRespondent: zod.number(),
+      totalChoices: zod.number(),
+      dimensionCount: zod.number(),
+      cardCount: zod.number(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get survey details with dimensions
+ */
+export const GetSurveyParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const GetSurveyResponse = zod
+  .object({
+    id: zod.number(),
+    name: zod.string(),
+    description: zod.string().nullish(),
+    status: zod.string(),
+    tasksPerRespondent: zod.number(),
+    totalChoices: zod.number(),
+    dimensionCount: zod.number(),
+    cardCount: zod.number(),
+    createdAt: zod.string(),
+  })
+  .and(
+    zod.object({
+      cardCount: zod.number(),
+      dimensions: zod.array(
+        zod.object({
+          id: zod.number(),
+          surveyId: zod.number(),
+          key: zod.string(),
+          displayName: zod.string(),
+          levels: zod.array(
+            zod.object({
+              value: zod.union([zod.string(), zod.number()]),
+              label: zod.string(),
+            }),
+          ),
+          isNumeric: zod
+            .number()
+            .describe("1 = numeric dimension, 0 = categorical"),
+          sortOrder: zod.number(),
+        }),
+      ),
+    }),
+  );
+
+/**
+ * Returns two cards selected via inverse-frequency weighting so all pairs are sampled roughly equally.
+ * @summary Get a weighted-random pair of cards to compare
+ */
+export const GetSurveyOffersParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const GetSurveyOffersQueryParams = zod.object({
+  seen: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      'Comma-separated list of already-seen pair keys (e.g. \"1-5,3-7\") to avoid repeats in this session',
+    ),
+});
+
+export const GetSurveyOffersResponse = zod.object({
+  cardA: zod.object({
+    id: zod.number(),
+    surveyId: zod.number(),
+    attributes: zod.record(
+      zod.string(),
+      zod.union([zod.string(), zod.number()]),
+    ),
+  }),
+  cardB: zod.object({
+    id: zod.number(),
+    surveyId: zod.number(),
+    attributes: zod.record(
+      zod.string(),
+      zod.union([zod.string(), zod.number()]),
+    ),
+  }),
+  pairCount: zod
+    .number()
+    .describe("How many times this pair has been compared so far"),
+});
+
+/**
+ * @summary Record a respondent's card choice
+ */
+export const RecordSurveyChoiceParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const RecordSurveyChoiceBody = zod.object({
+  sessionId: zod.string(),
+  cardAId: zod.number(),
+  cardBId: zod.number(),
+  chosenCardId: zod.number(),
+});
+
+/**
+ * @summary Run logistic regression analysis on survey choices
+ */
+export const GetSurveyAnalysisParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const GetSurveyAnalysisResponse = zod.object({
+  totalChoices: zod.number(),
+  coefficients: zod.array(
+    zod.object({
+      attribute: zod.string(),
+      displayName: zod.string(),
+      coefficient: zod.number(),
+      relativeImportance: zod.number(),
+    }),
+  ),
+  message: zod.string(),
+});
+
+/**
+ * @summary Simulate market share for a survey
+ */
+export const SimulateSurveyMarketParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const SimulateSurveyMarketBody = zod.object({
+  products: zod
+    .array(
+      zod.object({
+        name: zod.string(),
+        attributes: zod.record(
+          zod.string(),
+          zod.union([zod.string(), zod.number()]),
+        ),
+      }),
+    )
+    .min(1),
+});
+
+export const SimulateSurveyMarketResponse = zod.object({
+  results: zod.array(
+    zod.object({
+      name: zod.string(),
+      utility: zod.number(),
+      probability: zod.number(),
+    }),
+  ),
+  totalChoices: zod.number(),
+  message: zod.string(),
+});
+
+/**
+ * @summary (Legacy) Generate a random pair of offers
  */
 export const GetOffersResponse = zod.object({
   offerA: zod.object({
-    priceRate: zod
-      .number()
-      .describe("Taxa de processamento (ex: 1.5, 1.9, 2.3, 2.7)"),
-    settlementSpeed: zod
-      .string()
-      .describe("Velocidade de liquidação: D0 ou D1"),
-    posDevice: zod.string().describe("Maquininha: included ou not_included"),
-    monthlyFee: zod.number().describe("Taxa mensal em reais (0, 10 ou 20)"),
+    priceRate: zod.number(),
+    settlementSpeed: zod.string(),
+    posDevice: zod.string(),
+    monthlyFee: zod.number(),
   }),
   offerB: zod.object({
-    priceRate: zod
-      .number()
-      .describe("Taxa de processamento (ex: 1.5, 1.9, 2.3, 2.7)"),
-    settlementSpeed: zod
-      .string()
-      .describe("Velocidade de liquidação: D0 ou D1"),
-    posDevice: zod.string().describe("Maquininha: included ou not_included"),
-    monthlyFee: zod.number().describe("Taxa mensal em reais (0, 10 ou 20)"),
+    priceRate: zod.number(),
+    settlementSpeed: zod.string(),
+    posDevice: zod.string(),
+    monthlyFee: zod.number(),
   }),
 });
 
 /**
- * Stores the user's choice between offer A and B
- * @summary Record a user choice
+ * @summary (Legacy) Record a user choice
  */
 export const RecordChoiceBody = zod.object({
-  sessionId: zod
-    .string()
-    .describe("Identificador único da sessão do respondente"),
+  sessionId: zod.string(),
   priceRateA: zod.number(),
   settlementA: zod.string(),
   posA: zod.string(),
@@ -62,15 +217,14 @@ export const RecordChoiceBody = zod.object({
 });
 
 /**
- * Uses estimated utilities to predict choice probability for a set of product configurations
- * @summary Simulate market share
+ * @summary (Legacy) Simulate market share
  */
 
 export const SimulateMarketBody = zod.object({
   products: zod
     .array(
       zod.object({
-        name: zod.string().describe("Nome do produto para exibição"),
+        name: zod.string(),
         priceRate: zod.number(),
         settlementSpeed: zod.enum(["D0", "D1"]),
         posDevice: zod.enum(["included", "not_included"]),
@@ -85,7 +239,7 @@ export const SimulateMarketResponse = zod.object({
     zod.object({
       name: zod.string(),
       utility: zod.number(),
-      probability: zod.number().describe("Probabilidade de escolha (0-100)"),
+      probability: zod.number(),
     }),
   ),
   totalChoices: zod.number(),
@@ -93,14 +247,14 @@ export const SimulateMarketResponse = zod.object({
 });
 
 /**
- * Runs logistic regression on stored choices and returns coefficients
- * @summary Get logistic regression analysis
+ * @summary (Legacy) Get logistic regression analysis
  */
 export const GetAnalysisResponse = zod.object({
   totalChoices: zod.number(),
   coefficients: zod.array(
     zod.object({
       attribute: zod.string(),
+      displayName: zod.string(),
       coefficient: zod.number(),
       relativeImportance: zod.number(),
     }),

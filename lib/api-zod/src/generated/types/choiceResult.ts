@@ -3,14 +3,12 @@
  * Do not edit manually.
  * Api
  * API para experimento de conjoint analysis
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export interface ChoiceResult {
   id: number;
   message: string;
-  /** Número de escolhas feitas nesta sessão */
   sessionCount: number;
-  /** Indica se o respondente atingiu o limite de 10 tarefas */
   isComplete: boolean;
 }

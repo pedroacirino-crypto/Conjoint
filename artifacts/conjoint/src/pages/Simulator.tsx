@@ -8,68 +8,80 @@ import {
   Info,
   TrendingUp,
   AlertCircle,
+  Loader2,
 } from "lucide-react";
-import { useSimulateMarket } from "@/hooks/use-conjoint";
+import { useGetSurvey, useSimulateSurveyMarket } from "@/hooks/use-conjoint";
 import { cn, formatCurrency, formatPercentage } from "@/lib/utils";
-import type { SimulateProductResult } from "@workspace/api-client-react";
+import type { SimulateProductResult, Dimension } from "@workspace/api-client-react";
 
-const PRICE_RATES = [1.5, 1.9, 2.3, 2.7];
-const MONTHLY_FEES = [0, 10, 20];
+const SURVEY_ID = 1;
 
-const PALETTE = [
-  "#00A868",
-  "#00875A",
-  "#34D399",
-  "#059669",
-  "#6EE7B7",
-];
+const PALETTE = ["#00A868", "#00875A", "#34D399", "#059669", "#6EE7B7"];
+
+type AttrMap = Record<string, string | number>;
 
 interface ProductConfig {
   id: string;
   name: string;
-  priceRate: number;
-  settlementSpeed: "D0" | "D1";
-  posDevice: "included" | "not_included";
-  monthlyFee: number;
+  attributes: AttrMap;
 }
 
-function makeProduct(index: number): ProductConfig {
+function defaultAttributes(dimensions: Dimension[]): AttrMap {
+  const attrs: AttrMap = {};
+  for (const dim of dimensions) {
+    const levels = dim.levels as Array<{ value: string | number; label: string }>;
+    if (levels.length > 0) attrs[dim.key] = levels[0].value;
+  }
+  return attrs;
+}
+
+function makeProduct(index: number, dimensions: Dimension[]): ProductConfig {
   return {
     id: crypto.randomUUID(),
     name: `Produto ${String.fromCharCode(65 + index)}`,
-    priceRate: 1.9,
-    settlementSpeed: "D0",
-    posDevice: "included",
-    monthlyFee: 0,
+    attributes: defaultAttributes(dimensions),
   };
 }
 
-function AttributeSelect<T extends string>({
-  label,
+function formatAttrValue(value: string | number, dim: Dimension): string {
+  const levels = dim.levels as Array<{ value: string | number; label: string }>;
+  const match = levels.find((l) => String(l.value) === String(value));
+  if (match) return match.label;
+  if (dim.isNumeric) {
+    if (dim.key === "priceRate") return formatPercentage(Number(value));
+    if (dim.key === "monthlyFee")
+      return Number(value) === 0 ? "Gratuita" : formatCurrency(Number(value));
+    return String(value);
+  }
+  return String(value);
+}
+
+function DimAttributeSelect({
+  dim,
   value,
-  options,
   onChange,
 }: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
+  dim: Dimension;
+  value: string | number;
+  onChange: (v: string | number) => void;
 }) {
+  const levels = dim.levels as Array<{ value: string | number; label: string }>;
+
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-        {label}
+        {dim.displayName}
       </label>
       <div className="flex gap-1.5 flex-wrap">
-        {options.map((opt) => (
+        {levels.map((opt) => (
           <button
-            key={opt.value}
+            key={String(opt.value)}
             onClick={() => onChange(opt.value)}
             className={cn(
               "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all duration-150",
-              value === opt.value
+              String(value) === String(opt.value)
                 ? "bg-primary text-white border-primary shadow-sm"
-                : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground",
             )}
           >
             {opt.label}
@@ -83,18 +95,20 @@ function AttributeSelect<T extends string>({
 function ProductCard({
   product,
   index,
+  dimensions,
   onUpdate,
   onRemove,
   canRemove,
 }: {
   product: ProductConfig;
   index: number;
+  dimensions: Dimension[];
   onUpdate: (p: ProductConfig) => void;
   onRemove: () => void;
   canRemove: boolean;
 }) {
-  const set = <K extends keyof ProductConfig>(key: K, value: ProductConfig[K]) =>
-    onUpdate({ ...product, [key]: value });
+  const setAttr = (key: string, value: string | number) =>
+    onUpdate({ ...product, attributes: { ...product.attributes, [key]: value } });
 
   return (
     <motion.div
@@ -116,7 +130,9 @@ function ProductCard({
           </span>
           <input
             value={product.name}
-            onChange={(e) => set("name", e.target.value)}
+            onChange={(e) =>
+              onUpdate({ ...product, name: e.target.value })
+            }
             className="bg-transparent font-semibold text-foreground text-sm focus:outline-none w-32"
             maxLength={20}
           />
@@ -131,73 +147,16 @@ function ProductCard({
         )}
       </div>
 
-      {/* Attributes */}
+      {/* Dynamic attribute selectors */}
       <div className="p-4 space-y-3.5">
-        {/* Taxa de Processamento */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Taxa de Processamento
-          </label>
-          <div className="flex gap-1.5 flex-wrap">
-            {PRICE_RATES.map((r) => (
-              <button
-                key={r}
-                onClick={() => set("priceRate", r)}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150",
-                  product.priceRate === r
-                    ? "bg-primary text-white border-primary shadow-sm"
-                    : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
-                )}
-              >
-                {formatPercentage(r)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <AttributeSelect
-          label="Recebimento"
-          value={product.settlementSpeed}
-          onChange={(v) => set("settlementSpeed", v)}
-          options={[
-            { value: "D0", label: "D0 – Mesmo dia" },
-            { value: "D1", label: "D1 – Próximo dia" },
-          ]}
-        />
-
-        <AttributeSelect
-          label="Maquininha (POS)"
-          value={product.posDevice}
-          onChange={(v) => set("posDevice", v)}
-          options={[
-            { value: "included", label: "Inclusa" },
-            { value: "not_included", label: "Não Inclusa" },
-          ]}
-        />
-
-        {/* Mensalidade */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Mensalidade
-          </label>
-          <div className="flex gap-1.5 flex-wrap">
-            {MONTHLY_FEES.map((f) => (
-              <button
-                key={f}
-                onClick={() => set("monthlyFee", f)}
-                className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150",
-                  product.monthlyFee === f
-                    ? "bg-primary text-white border-primary shadow-sm"
-                    : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
-                )}
-              >
-                {f === 0 ? "Grátis" : formatCurrency(f)}
-              </button>
-            ))}
-          </div>
-        </div>
+        {dimensions.map((dim) => (
+          <DimAttributeSelect
+            key={dim.key}
+            dim={dim}
+            value={product.attributes[dim.key] ?? (dim.levels as Array<{ value: string | number }>)[0]?.value}
+            onChange={(v) => setAttr(dim.key, v)}
+          />
+        ))}
       </div>
     </motion.div>
   );
@@ -222,9 +181,7 @@ function ResultBar({
       transition={{ duration: 0.3, delay: index * 0.07 }}
       className={cn(
         "rounded-xl p-4 border",
-        isWinner
-          ? "border-primary/30 bg-primary/5"
-          : "border-border bg-white"
+        isWinner ? "border-primary/30 bg-primary/5" : "border-border bg-white",
       )}
     >
       <div className="flex items-center justify-between mb-2.5">
@@ -261,7 +218,8 @@ function ResultBar({
       <div className="mt-2 text-xs text-muted-foreground">
         Utilidade estimada:{" "}
         <span className="font-mono font-medium">
-          {result.utility > 0 ? "+" : ""}{result.utility.toFixed(3)}
+          {result.utility > 0 ? "+" : ""}
+          {result.utility.toFixed(3)}
         </span>
       </div>
     </motion.div>
@@ -269,12 +227,23 @@ function ResultBar({
 }
 
 export function Simulator() {
-  const [products, setProducts] = useState<ProductConfig[]>([makeProduct(0), makeProduct(1)]);
-  const { mutate: simulate, isPending, data: result, reset } = useSimulateMarket();
+  const { data: surveyDetail, isLoading: surveyLoading } = useGetSurvey(SURVEY_ID);
+  const dimensions = (surveyDetail?.dimensions ?? []) as Dimension[];
+
+  const [products, setProducts] = useState<ProductConfig[]>([]);
+  const [initialized, setInitialized] = useState(false);
+
+  // Init products once dimensions load
+  if (!initialized && dimensions.length > 0) {
+    setProducts([makeProduct(0, dimensions), makeProduct(1, dimensions)]);
+    setInitialized(true);
+  }
+
+  const { mutate: simulate, isPending, data: result, reset } = useSimulateSurveyMarket();
 
   const addProduct = () => {
     if (products.length >= 5) return;
-    setProducts((prev) => [...prev, makeProduct(prev.length)]);
+    setProducts((prev) => [...prev, makeProduct(prev.length, dimensions)]);
     reset();
   };
 
@@ -290,19 +259,26 @@ export function Simulator() {
 
   const handleSimulate = () => {
     simulate({
+      surveyId: SURVEY_ID,
       data: {
         products: products.map((p) => ({
           name: p.name,
-          priceRate: p.priceRate,
-          settlementSpeed: p.settlementSpeed,
-          posDevice: p.posDevice,
-          monthlyFee: p.monthlyFee,
+          attributes: p.attributes,
         })),
       },
     });
   };
 
   const maxProb = result ? Math.max(...result.results.map((r) => r.probability)) : 100;
+
+  if (surveyLoading) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 py-20 flex items-center justify-center gap-2 text-muted-foreground">
+        <Loader2 className="w-5 h-5 animate-spin" />
+        <span className="text-sm">Carregando configuração da pesquisa...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
@@ -316,7 +292,8 @@ export function Simulator() {
           Qual produto os clientes prefeririam?
         </h1>
         <p className="text-muted-foreground text-sm max-w-2xl">
-          Configure os atributos de cada produto e o simulador usará as utilidades estimadas da pesquisa para calcular a probabilidade de escolha de cada opção.
+          Configure os atributos de cada produto e o simulador usará as utilidades estimadas da
+          pesquisa para calcular a probabilidade de escolha de cada opção.
         </p>
       </div>
 
@@ -325,7 +302,9 @@ export function Simulator() {
         <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
         <p className="text-xs leading-relaxed">
           O simulador usa o{" "}
-          <strong className="text-foreground">modelo logit multinomial</strong>: calcula a utilidade de cada produto com base nos coeficientes estimados na pesquisa e aplica a função softmax para gerar probabilidades de escolha.
+          <strong className="text-foreground">modelo logit multinomial</strong>: calcula a
+          utilidade de cada produto com base nos coeficientes estimados na pesquisa e aplica a
+          função softmax para gerar probabilidades de escolha.
         </p>
       </div>
 
@@ -341,7 +320,7 @@ export function Simulator() {
                 "flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-full border transition-colors",
                 products.length >= 5
                   ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
-                  : "border-primary text-primary hover:bg-primary/5"
+                  : "border-primary text-primary hover:bg-primary/5",
               )}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -355,6 +334,7 @@ export function Simulator() {
                 key={p.id}
                 product={p}
                 index={i}
+                dimensions={dimensions}
                 onUpdate={updateProduct}
                 onRemove={() => removeProduct(p.id)}
                 canRemove={products.length > 2}
@@ -364,11 +344,11 @@ export function Simulator() {
 
           <button
             onClick={handleSimulate}
-            disabled={isPending}
+            disabled={isPending || products.length < 2}
             className={cn(
               "w-full py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all",
               "bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-sm",
-              isPending && "opacity-70 cursor-not-allowed"
+              (isPending || products.length < 2) && "opacity-70 cursor-not-allowed",
             )}
           >
             {isPending ? (
@@ -393,7 +373,8 @@ export function Simulator() {
             <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-muted/30 border border-dashed border-border rounded-xl">
               <FlaskConical className="w-9 h-9 text-muted-foreground/30 mb-3" />
               <p className="text-muted-foreground text-xs">
-                Configure os produtos e clique em <strong>Simular Preferência</strong> para ver as probabilidades estimadas.
+                Configure os produtos e clique em{" "}
+                <strong>Simular Preferência</strong> para ver as probabilidades estimadas.
               </p>
             </div>
           )}
@@ -422,7 +403,9 @@ export function Simulator() {
                 <ResultBar key={r.name} result={r} index={i} maxProb={maxProb} />
               ))}
 
-              <p className="text-xs text-muted-foreground text-center pt-1">{result.message}</p>
+              <p className="text-xs text-muted-foreground text-center pt-1">
+                {result.message}
+              </p>
             </motion.div>
           )}
         </div>
@@ -430,3 +413,6 @@ export function Simulator() {
     </div>
   );
 }
+
+// Keep formatAttrValue exported for potential reuse
+export { formatAttrValue };

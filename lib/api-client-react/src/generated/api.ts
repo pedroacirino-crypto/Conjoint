@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * API para experimento de conjoint analysis
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
@@ -18,12 +18,18 @@ import type {
 
 import type {
   AnalysisResult,
+  CardPair,
   ChoiceInput,
   ChoiceResult,
+  GetSurveyOffersParams,
   HealthStatus,
   OfferPair,
   SimulateInput,
   SimulateResult,
+  SurveyChoiceInput,
+  SurveyDetail,
+  SurveyListResult,
+  SurveySimulateInput,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -36,7 +42,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -112,8 +117,547 @@ export function useHealthCheck<
 }
 
 /**
- * Returns two randomly generated product offers
- * @summary Generate a random pair of offers
+ * @summary List all surveys
+ */
+export const getListSurveysUrl = () => {
+  return `/api/surveys`;
+};
+
+export const listSurveys = async (
+  options?: RequestInit,
+): Promise<SurveyListResult> => {
+  return customFetch<SurveyListResult>(getListSurveysUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSurveysQueryKey = () => {
+  return [`/api/surveys`] as const;
+};
+
+export const getListSurveysQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSurveys>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSurveys>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSurveysQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSurveys>>> = ({
+    signal,
+  }) => listSurveys({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSurveys>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSurveysQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSurveys>>
+>;
+export type ListSurveysQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all surveys
+ */
+
+export function useListSurveys<
+  TData = Awaited<ReturnType<typeof listSurveys>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSurveys>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSurveysQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get survey details with dimensions
+ */
+export const getGetSurveyUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}`;
+};
+
+export const getSurvey = async (
+  surveyId: number,
+  options?: RequestInit,
+): Promise<SurveyDetail> => {
+  return customFetch<SurveyDetail>(getGetSurveyUrl(surveyId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSurveyQueryKey = (surveyId: number) => {
+  return [`/api/surveys/${surveyId}`] as const;
+};
+
+export const getGetSurveyQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSurvey>>,
+  TError = ErrorType<void>,
+>(
+  surveyId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSurvey>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSurveyQueryKey(surveyId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSurvey>>> = ({
+    signal,
+  }) => getSurvey(surveyId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!surveyId,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getSurvey>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetSurveyQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSurvey>>
+>;
+export type GetSurveyQueryError = ErrorType<void>;
+
+/**
+ * @summary Get survey details with dimensions
+ */
+
+export function useGetSurvey<
+  TData = Awaited<ReturnType<typeof getSurvey>>,
+  TError = ErrorType<void>,
+>(
+  surveyId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSurvey>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSurveyQueryOptions(surveyId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns two cards selected via inverse-frequency weighting so all pairs are sampled roughly equally.
+ * @summary Get a weighted-random pair of cards to compare
+ */
+export const getGetSurveyOffersUrl = (
+  surveyId: number,
+  params?: GetSurveyOffersParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/surveys/${surveyId}/offers?${stringifiedParams}`
+    : `/api/surveys/${surveyId}/offers`;
+};
+
+export const getSurveyOffers = async (
+  surveyId: number,
+  params?: GetSurveyOffersParams,
+  options?: RequestInit,
+): Promise<CardPair> => {
+  return customFetch<CardPair>(getGetSurveyOffersUrl(surveyId, params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSurveyOffersQueryKey = (
+  surveyId: number,
+  params?: GetSurveyOffersParams,
+) => {
+  return [
+    `/api/surveys/${surveyId}/offers`,
+    ...(params ? [params] : []),
+  ] as const;
+};
+
+export const getGetSurveyOffersQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSurveyOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  surveyId: number,
+  params?: GetSurveyOffersParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSurveyOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetSurveyOffersQueryKey(surveyId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSurveyOffers>>> = ({
+    signal,
+  }) => getSurveyOffers(surveyId, params, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!surveyId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSurveyOffers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSurveyOffersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSurveyOffers>>
+>;
+export type GetSurveyOffersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a weighted-random pair of cards to compare
+ */
+
+export function useGetSurveyOffers<
+  TData = Awaited<ReturnType<typeof getSurveyOffers>>,
+  TError = ErrorType<unknown>,
+>(
+  surveyId: number,
+  params?: GetSurveyOffersParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSurveyOffers>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSurveyOffersQueryOptions(
+    surveyId,
+    params,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Record a respondent's card choice
+ */
+export const getRecordSurveyChoiceUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/choices`;
+};
+
+export const recordSurveyChoice = async (
+  surveyId: number,
+  surveyChoiceInput: SurveyChoiceInput,
+  options?: RequestInit,
+): Promise<ChoiceResult> => {
+  return customFetch<ChoiceResult>(getRecordSurveyChoiceUrl(surveyId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(surveyChoiceInput),
+  });
+};
+
+export const getRecordSurveyChoiceMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordSurveyChoice>>,
+    TError,
+    { surveyId: number; data: BodyType<SurveyChoiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof recordSurveyChoice>>,
+  TError,
+  { surveyId: number; data: BodyType<SurveyChoiceInput> },
+  TContext
+> => {
+  const mutationKey = ["recordSurveyChoice"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof recordSurveyChoice>>,
+    { surveyId: number; data: BodyType<SurveyChoiceInput> }
+  > = (props) => {
+    const { surveyId, data } = props ?? {};
+
+    return recordSurveyChoice(surveyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RecordSurveyChoiceMutationResult = NonNullable<
+  Awaited<ReturnType<typeof recordSurveyChoice>>
+>;
+export type RecordSurveyChoiceMutationBody = BodyType<SurveyChoiceInput>;
+export type RecordSurveyChoiceMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Record a respondent's card choice
+ */
+export const useRecordSurveyChoice = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof recordSurveyChoice>>,
+    TError,
+    { surveyId: number; data: BodyType<SurveyChoiceInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof recordSurveyChoice>>,
+  TError,
+  { surveyId: number; data: BodyType<SurveyChoiceInput> },
+  TContext
+> => {
+  return useMutation(getRecordSurveyChoiceMutationOptions(options));
+};
+
+/**
+ * @summary Run logistic regression analysis on survey choices
+ */
+export const getGetSurveyAnalysisUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/analysis`;
+};
+
+export const getSurveyAnalysis = async (
+  surveyId: number,
+  options?: RequestInit,
+): Promise<AnalysisResult> => {
+  return customFetch<AnalysisResult>(getGetSurveyAnalysisUrl(surveyId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSurveyAnalysisQueryKey = (surveyId: number) => {
+  return [`/api/surveys/${surveyId}/analysis`] as const;
+};
+
+export const getGetSurveyAnalysisQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSurveyAnalysis>>,
+  TError = ErrorType<unknown>,
+>(
+  surveyId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSurveyAnalysis>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetSurveyAnalysisQueryKey(surveyId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSurveyAnalysis>>
+  > = ({ signal }) =>
+    getSurveyAnalysis(surveyId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!surveyId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSurveyAnalysis>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSurveyAnalysisQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSurveyAnalysis>>
+>;
+export type GetSurveyAnalysisQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Run logistic regression analysis on survey choices
+ */
+
+export function useGetSurveyAnalysis<
+  TData = Awaited<ReturnType<typeof getSurveyAnalysis>>,
+  TError = ErrorType<unknown>,
+>(
+  surveyId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSurveyAnalysis>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSurveyAnalysisQueryOptions(surveyId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Simulate market share for a survey
+ */
+export const getSimulateSurveyMarketUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/simulate`;
+};
+
+export const simulateSurveyMarket = async (
+  surveyId: number,
+  surveySimulateInput: SurveySimulateInput,
+  options?: RequestInit,
+): Promise<SimulateResult> => {
+  return customFetch<SimulateResult>(getSimulateSurveyMarketUrl(surveyId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(surveySimulateInput),
+  });
+};
+
+export const getSimulateSurveyMarketMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof simulateSurveyMarket>>,
+    TError,
+    { surveyId: number; data: BodyType<SurveySimulateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof simulateSurveyMarket>>,
+  TError,
+  { surveyId: number; data: BodyType<SurveySimulateInput> },
+  TContext
+> => {
+  const mutationKey = ["simulateSurveyMarket"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof simulateSurveyMarket>>,
+    { surveyId: number; data: BodyType<SurveySimulateInput> }
+  > = (props) => {
+    const { surveyId, data } = props ?? {};
+
+    return simulateSurveyMarket(surveyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SimulateSurveyMarketMutationResult = NonNullable<
+  Awaited<ReturnType<typeof simulateSurveyMarket>>
+>;
+export type SimulateSurveyMarketMutationBody = BodyType<SurveySimulateInput>;
+export type SimulateSurveyMarketMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Simulate market share for a survey
+ */
+export const useSimulateSurveyMarket = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof simulateSurveyMarket>>,
+    TError,
+    { surveyId: number; data: BodyType<SurveySimulateInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof simulateSurveyMarket>>,
+  TError,
+  { surveyId: number; data: BodyType<SurveySimulateInput> },
+  TContext
+> => {
+  return useMutation(getSimulateSurveyMarketMutationOptions(options));
+};
+
+/**
+ * @summary (Legacy) Generate a random pair of offers
  */
 export const getGetOffersUrl = () => {
   return `/api/conjoint/offers`;
@@ -158,7 +702,7 @@ export type GetOffersQueryResult = NonNullable<
 export type GetOffersQueryError = ErrorType<unknown>;
 
 /**
- * @summary Generate a random pair of offers
+ * @summary (Legacy) Generate a random pair of offers
  */
 
 export function useGetOffers<
@@ -178,8 +722,7 @@ export function useGetOffers<
 }
 
 /**
- * Stores the user's choice between offer A and B
- * @summary Record a user choice
+ * @summary (Legacy) Record a user choice
  */
 export const getRecordChoiceUrl = () => {
   return `/api/conjoint/choices`;
@@ -242,7 +785,7 @@ export type RecordChoiceMutationBody = BodyType<ChoiceInput>;
 export type RecordChoiceMutationError = ErrorType<unknown>;
 
 /**
- * @summary Record a user choice
+ * @summary (Legacy) Record a user choice
  */
 export const useRecordChoice = <
   TError = ErrorType<unknown>,
@@ -265,8 +808,7 @@ export const useRecordChoice = <
 };
 
 /**
- * Uses estimated utilities to predict choice probability for a set of product configurations
- * @summary Simulate market share
+ * @summary (Legacy) Simulate market share
  */
 export const getSimulateMarketUrl = () => {
   return `/api/conjoint/simulate`;
@@ -329,7 +871,7 @@ export type SimulateMarketMutationBody = BodyType<SimulateInput>;
 export type SimulateMarketMutationError = ErrorType<unknown>;
 
 /**
- * @summary Simulate market share
+ * @summary (Legacy) Simulate market share
  */
 export const useSimulateMarket = <
   TError = ErrorType<unknown>,
@@ -352,8 +894,7 @@ export const useSimulateMarket = <
 };
 
 /**
- * Runs logistic regression on stored choices and returns coefficients
- * @summary Get logistic regression analysis
+ * @summary (Legacy) Get logistic regression analysis
  */
 export const getGetAnalysisUrl = () => {
   return `/api/conjoint/analysis`;
@@ -404,7 +945,7 @@ export type GetAnalysisQueryResult = NonNullable<
 export type GetAnalysisQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get logistic regression analysis
+ * @summary (Legacy) Get logistic regression analysis
  */
 
 export function useGetAnalysis<
