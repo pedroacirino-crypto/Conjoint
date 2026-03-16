@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useSurveyAnalysis } from "@/hooks/use-conjoint";
 import { useGetSurvey } from "@/hooks/use-conjoint";
+import { useQuery } from "@tanstack/react-query";
 import {
   BarChart,
   Bar,
@@ -10,8 +12,200 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import { AlertCircle, FileBarChart, Trophy, ArrowLeft, BarChart3 } from "lucide-react";
+import {
+  AlertCircle,
+  FileBarChart,
+  Trophy,
+  ArrowLeft,
+  BarChart3,
+  Download,
+  Database,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Link, useParams } from "wouter";
+
+// ─── Responses table hook ──────────────────────────────────────────────────────
+
+interface ResponsesData {
+  headers: string[];
+  rows: (string | number)[][];
+  total: number;
+}
+
+function useSurveyResponses(surveyId: number) {
+  return useQuery<ResponsesData>({
+    queryKey: ["survey-responses", surveyId],
+    queryFn: async () => {
+      const res = await fetch(`/api/surveys/${surveyId}/responses`);
+      if (!res.ok) throw new Error("Erro ao carregar respostas");
+      return res.json();
+    },
+    enabled: surveyId > 0,
+  });
+}
+
+// ─── Responses Table ───────────────────────────────────────────────────────────
+
+const PAGE_SIZE = 20;
+
+function ResponsesTable({ surveyId }: { surveyId: number }) {
+  const [page, setPage] = useState(0);
+  const { data, isLoading } = useSurveyResponses(surveyId);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12 text-muted-foreground gap-2 text-sm">
+        <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        Carregando respostas...
+      </div>
+    );
+  }
+
+  if (!data || data.total === 0) {
+    return (
+      <div className="py-10 text-center text-sm text-muted-foreground">
+        Nenhuma resposta registrada ainda.
+      </div>
+    );
+  }
+
+  const totalPages = Math.ceil(data.total / PAGE_SIZE);
+  const pageRows = data.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  // Identify column indices for visual coloring
+  const sessionCol = 0;
+  const tarefaCol = 1;
+  const dataCol = 2;
+  const choiceCol = data.headers.length - 1;
+  const midpoint = Math.floor((data.headers.length - 3) / 2) + 3; // where B columns start
+
+  return (
+    <div>
+      {/* Header row */}
+      <div className="px-5 py-4 border-b border-border bg-muted/40 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <Database className="w-4 h-4 text-primary" />
+          <h3 className="font-semibold text-sm">Base de Respostas</h3>
+          <span className="text-xs text-muted-foreground bg-muted border border-border rounded-full px-2 py-0.5">
+            {data.total} registros
+          </span>
+        </div>
+        <a
+          href={`/api/surveys/${surveyId}/export`}
+          download
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Exportar .xlsx
+        </a>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="bg-muted/30 text-muted-foreground border-b border-border">
+              {data.headers.map((h, i) => (
+                <th
+                  key={i}
+                  className={`px-4 py-2.5 font-semibold whitespace-nowrap ${
+                    i >= 3 && i < midpoint
+                      ? "bg-primary/5 text-primary/80"
+                      : i >= midpoint && i < choiceCol
+                        ? "bg-amber-50 text-amber-700"
+                        : ""
+                  }`}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {pageRows.map((row, ri) => (
+              <tr key={ri} className="hover:bg-muted/20 transition-colors">
+                {row.map((cell, ci) => {
+                  const isSession = ci === sessionCol;
+                  const isTarefa = ci === tarefaCol;
+                  const isData = ci === dataCol;
+                  const isChoice = ci === choiceCol;
+                  const isOfferA = ci >= 3 && ci < midpoint;
+                  const isOfferB = ci >= midpoint && ci < choiceCol;
+
+                  return (
+                    <td
+                      key={ci}
+                      className={`px-4 py-2.5 whitespace-nowrap ${
+                        isOfferA ? "bg-primary/[0.03]" : isOfferB ? "bg-amber-50/50" : ""
+                      }`}
+                    >
+                      {isSession ? (
+                        <span className="font-mono text-muted-foreground text-[11px]">
+                          {String(cell).slice(0, 8)}…
+                        </span>
+                      ) : isTarefa ? (
+                        <span className="inline-flex items-center justify-center w-5 h-5 bg-muted border border-border rounded text-[11px] font-bold text-foreground">
+                          {cell}
+                        </span>
+                      ) : isData ? (
+                        <span className="text-muted-foreground font-mono text-[11px]">
+                          {String(cell).replace("T", " ").slice(0, 19)}
+                        </span>
+                      ) : isChoice ? (
+                        <span
+                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                            cell === "A"
+                              ? "bg-primary/15 text-primary"
+                              : "bg-amber-100 text-amber-700"
+                          }`}
+                        >
+                          {cell}
+                        </span>
+                      ) : (
+                        <span className="text-foreground font-medium">{cell}</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-5 py-3 border-t border-border bg-muted/20 text-xs text-muted-foreground">
+          <span>
+            {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, data.total)} de {data.total}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              className="p-1.5 rounded-md hover:bg-muted disabled:opacity-40 transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <span className="px-2">
+              {page + 1} / {totalPages}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={page === totalPages - 1}
+              className="p-1.5 rounded-md hover:bg-muted disabled:opacity-40 transition-colors"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Main Analysis Page ────────────────────────────────────────────────────────
 
 export function Analysis() {
   const params = useParams<{ id: string }>();
@@ -126,6 +320,7 @@ export function Analysis() {
         </p>
       </div>
 
+      {/* ── Bloco analítico ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Chart Section */}
         <div className="lg:col-span-2 space-y-6">
@@ -278,6 +473,11 @@ export function Analysis() {
             <ArrowLeft className="w-4 h-4 rotate-180" />
           </Link>
         </div>
+      </div>
+
+      {/* ── Base de Respostas ── */}
+      <div className="mt-10 bg-card border border-border shadow-sm rounded-xl overflow-hidden">
+        <ResponsesTable surveyId={surveyId} />
       </div>
     </div>
   );

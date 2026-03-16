@@ -583,6 +583,80 @@ router.post("/:id/simulate", async (req, res) => {
   });
 });
 
+// ─── GET /api/surveys/:id/responses ───────────────────────────────────────────
+router.get("/:id/responses", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  if (isNaN(surveyId)) { res.status(400).json({ error: "ID inválido" }); return; }
+
+  const [survey] = await db.select().from(surveysTable).where(eq(surveysTable.id, surveyId));
+  if (!survey) { res.status(404).json({ error: "Pesquisa não encontrada" }); return; }
+
+  const dimensions = await db
+    .select()
+    .from(dimensionsTable)
+    .where(eq(dimensionsTable.surveyId, surveyId))
+    .orderBy(dimensionsTable.sortOrder);
+
+  const choices = await db
+    .select({
+      id: choicesV2Table.id,
+      sessionId: choicesV2Table.sessionId,
+      chosenCardId: choicesV2Table.chosenCardId,
+      cardAId: choicesV2Table.cardAId,
+      cardBId: choicesV2Table.cardBId,
+      createdAt: choicesV2Table.createdAt,
+    })
+    .from(choicesV2Table)
+    .where(eq(choicesV2Table.surveyId, surveyId))
+    .orderBy(choicesV2Table.sessionId, choicesV2Table.id);
+
+  const allCardIds = [...new Set(choices.flatMap((c) => [c.cardAId, c.cardBId]))];
+  let cardsMap: Record<number, Record<string, string | number>> = {};
+  if (allCardIds.length > 0) {
+    const { inArray } = await import("drizzle-orm");
+    const cardRows = await db
+      .select({ id: cardsTable.id, attributes: cardsTable.attributes })
+      .from(cardsTable)
+      .where(inArray(cardsTable.id, allCardIds));
+    cardsMap = Object.fromEntries(cardRows.map((c) => [c.id, c.attributes]));
+  }
+
+  const dimKeys = dimensions.map((d) => d.key);
+  const dimLabels = dimensions.map((d) => d.displayName);
+
+  const headers = [
+    "Sessão",
+    "Tarefa",
+    "Data/Hora",
+    ...dimLabels.map((l) => `A: ${l}`),
+    ...dimLabels.map((l) => `B: ${l}`),
+    "Escolha",
+  ];
+
+  const sessionTaskCounter: Record<string, number> = {};
+  const rows: (string | number)[][] = [];
+
+  for (const choice of choices) {
+    const sess = choice.sessionId;
+    sessionTaskCounter[sess] = (sessionTaskCounter[sess] ?? 0) + 1;
+    const tarefa = sessionTaskCounter[sess];
+    const attrA = cardsMap[choice.cardAId] ?? {};
+    const attrB = cardsMap[choice.cardBId] ?? {};
+    const escolha = choice.chosenCardId === choice.cardAId ? "A" : "B";
+
+    rows.push([
+      sess,
+      tarefa,
+      choice.createdAt ? new Date(choice.createdAt).toISOString() : "",
+      ...dimKeys.map((k) => String(attrA[k] ?? "")),
+      ...dimKeys.map((k) => String(attrB[k] ?? "")),
+      escolha,
+    ]);
+  }
+
+  res.json({ headers, rows, total: rows.length });
+});
+
 // ─── GET /api/surveys/:id/export ──────────────────────────────────────────────
 router.get("/:id/export", async (req, res) => {
   const surveyId = parseInt(req.params.id);
