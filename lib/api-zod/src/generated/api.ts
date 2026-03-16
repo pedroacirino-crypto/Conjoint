@@ -299,6 +299,22 @@ export const GetSurveyAnalysisResponse = zod.object({
       relativeImportance: zod.number(),
     }),
   ),
+  dimensionImportance: zod.array(
+    zod.object({
+      key: zod.string(),
+      displayName: zod.string(),
+      importance: zod.number(),
+      isNumeric: zod.boolean(),
+      levels: zod.array(
+        zod.object({
+          key: zod.string(),
+          label: zod.string(),
+          coefficient: zod.number(),
+          isBaseline: zod.boolean(),
+        }),
+      ),
+    }),
+  ),
   message: zod.string(),
 });
 
@@ -428,6 +444,22 @@ export const GetAnalysisResponse = zod.object({
       displayName: zod.string(),
       coefficient: zod.number(),
       relativeImportance: zod.number(),
+    }),
+  ),
+  dimensionImportance: zod.array(
+    zod.object({
+      key: zod.string(),
+      displayName: zod.string(),
+      importance: zod.number(),
+      isNumeric: zod.boolean(),
+      levels: zod.array(
+        zod.object({
+          key: zod.string(),
+          label: zod.string(),
+          coefficient: zod.number(),
+          isBaseline: zod.boolean(),
+        }),
+      ),
     }),
   ),
   message: zod.string(),

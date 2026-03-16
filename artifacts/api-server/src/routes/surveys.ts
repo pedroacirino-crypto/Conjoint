@@ -494,9 +494,13 @@ router.get("/:id/analysis", async (req, res) => {
 
   result.sort((a, b) => Math.abs(b.coefficient) - Math.abs(a.coefficient));
 
+  // ── Dimension-level importance (range method) ──────────────────────────────
+  const dimensionImportance = computeDimensionImportance(dimensions, features, coefficients);
+
   res.json({
     totalChoices: choices.length,
     coefficients: result,
+    dimensionImportance,
     message: `Análise baseada em ${choices.length} comparações.`,
   });
 });
@@ -794,6 +798,71 @@ interface FeatureInfo {
   displayName: string;
   isNumeric: boolean;
   levelIndex?: number; // for binary categorical encoding
+}
+
+function computeDimensionImportance(
+  dimensions: Dimension[],
+  features: FeatureInfo[],
+  coefficients: number[]
+) {
+  const coefByKey = Object.fromEntries(features.map((f, i) => [f.key, coefficients[i] ?? 0]));
+
+  const dimRanges: { key: string; displayName: string; isNumeric: boolean; range: number; levels: { key: string; label: string; coefficient: number; isBaseline: boolean }[] }[] = [];
+
+  for (const dim of dimensions) {
+    const dimFeats = features.filter((f) => f.dimKey === dim.key);
+    const levels = dim.isNumeric ? [] : (dim.levels as Array<{ value: string | number; label: string }>);
+
+    let levelItems: { key: string; label: string; coefficient: number; isBaseline: boolean }[] = [];
+    let rangeVal = 0;
+
+    if (dim.isNumeric) {
+      const coef = dimFeats[0] ? coefByKey[dimFeats[0].key] ?? 0 : 0;
+      levelItems = [{ key: dim.key, label: dim.displayName, coefficient: Math.round(coef * 10000) / 10000, isBaseline: false }];
+      rangeVal = Math.abs(coef);
+    } else if (levels.length === 2) {
+      // One feature: level[0] = coef, level[1] = 0 (baseline)
+      const coef = dimFeats[0] ? coefByKey[dimFeats[0].key] ?? 0 : 0;
+      levelItems = [
+        { key: `${dim.key}_0`, label: levels[0].label, coefficient: Math.round(coef * 10000) / 10000, isBaseline: false },
+        { key: `${dim.key}_1`, label: levels[1].label, coefficient: 0, isBaseline: true },
+      ];
+      rangeVal = Math.abs(coef);
+    } else {
+      // N-1 features + baseline (last level, coef = 0)
+      const partWorths = dimFeats.map((f) => coefByKey[f.key] ?? 0);
+      partWorths.push(0); // baseline
+
+      levelItems = dimFeats.map((f, fi) => ({
+        key: f.key,
+        label: levels[fi]?.label ?? f.displayName,
+        coefficient: Math.round(partWorths[fi] * 10000) / 10000,
+        isBaseline: false,
+      }));
+      levelItems.push({
+        key: `${dim.key}_baseline`,
+        label: (levels[levels.length - 1]?.label ?? "Ref.") + " (ref.)",
+        coefficient: 0,
+        isBaseline: true,
+      });
+
+      rangeVal = Math.max(...partWorths) - Math.min(...partWorths);
+    }
+
+    dimRanges.push({ key: dim.key, displayName: dim.displayName, isNumeric: !!dim.isNumeric, range: rangeVal, levels: levelItems });
+  }
+
+  const totalRange = dimRanges.reduce((s, d) => s + d.range, 0);
+
+  return dimRanges
+    .map((d) => ({
+      key: d.key,
+      displayName: d.displayName,
+      isNumeric: d.isNumeric,
+      importance: totalRange > 0 ? Math.round((d.range / totalRange) * 1000) / 10 : 0,
+      levels: d.levels,
+    }))
+    .sort((a, b) => b.importance - a.importance);
 }
 
 function buildFeatureNames(dimensions: Dimension[]): FeatureInfo[] {

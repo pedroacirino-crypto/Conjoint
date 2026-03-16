@@ -600,6 +600,36 @@ components:
           type: number
       required: [attribute, displayName, coefficient, relativeImportance]
 
+    DimensionLevelItem:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        coefficient:
+          type: number
+        isBaseline:
+          type: boolean
+      required: [key, label, coefficient, isBaseline]
+
+    DimensionImportanceItem:
+      type: object
+      properties:
+        key:
+          type: string
+        displayName:
+          type: string
+        importance:
+          type: number
+        isNumeric:
+          type: boolean
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/DimensionLevelItem"
+      required: [key, displayName, importance, isNumeric, levels]
+
     AnalysisResult:
       type: object
       properties:
@@ -609,9 +639,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CoefficientItem"
+        dimensionImportance:
+          type: array
+          items:
+            $ref: "#/components/schemas/DimensionImportanceItem"
         message:
           type: string
-      required: [totalChoices, coefficients, message]
+      required: [totalChoices, coefficients, dimensionImportance, message]
 
     SurveyProductConfig:
       type: object

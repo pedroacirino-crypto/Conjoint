@@ -6,9 +6,11 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { CoefficientItem } from "./coefficientItem";
+import type { DimensionImportanceItem } from "./dimensionImportanceItem";
 
 export interface AnalysisResult {
   totalChoices: number;
   coefficients: CoefficientItem[];
+  dimensionImportance: DimensionImportanceItem[];
   message: string;
 }

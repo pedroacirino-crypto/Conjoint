@@ -130,9 +130,25 @@ export interface CoefficientItem {
   relativeImportance: number;
 }
 
+export interface DimensionLevelItem {
+  key: string;
+  label: string;
+  coefficient: number;
+  isBaseline: boolean;
+}
+
+export interface DimensionImportanceItem {
+  key: string;
+  displayName: string;
+  importance: number;
+  isNumeric: boolean;
+  levels: DimensionLevelItem[];
+}
+
 export interface AnalysisResult {
   totalChoices: number;
   coefficients: CoefficientItem[];
+  dimensionImportance: DimensionImportanceItem[];
   message: string;
 }
 
