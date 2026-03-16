@@ -11,4 +11,7 @@ export interface CoefficientItem {
   displayName: string;
   coefficient: number;
   relativeImportance: number;
+  standardError?: number | null;
+  zScore: number;
+  pValue: number;
 }

@@ -128,6 +128,35 @@ export interface CoefficientItem {
   displayName: string;
   coefficient: number;
   relativeImportance: number;
+  standardError?: number | null;
+  zScore: number;
+  pValue: number;
+}
+
+export type SampleDimRequirementMinChoices = {
+  at90: number;
+  at95: number;
+  at99: number;
+};
+
+export interface SampleDimRequirement {
+  key: string;
+  displayName: string;
+  minChoices: SampleDimRequirementMinChoices;
+}
+
+export type SampleRequirementsMinChoices = {
+  at90: number;
+  at95: number;
+  at99: number;
+};
+
+export interface SampleRequirements {
+  totalParams: number;
+  lMax: number;
+  minChoices: SampleRequirementsMinChoices;
+  currentChoices: number;
+  perDimension: SampleDimRequirement[];
 }
 
 export interface DimensionLevelItem {
@@ -149,6 +178,7 @@ export interface AnalysisResult {
   totalChoices: number;
   coefficients: CoefficientItem[];
   dimensionImportance: DimensionImportanceItem[];
+  sampleRequirements: SampleRequirements;
   message: string;
 }
 

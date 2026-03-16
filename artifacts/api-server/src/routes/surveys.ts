@@ -481,26 +481,41 @@ router.get("/:id/analysis", async (req, res) => {
     y.push(choice.chosenCardId === choice.cardAId ? 1 : 0);
   }
 
-  const coefficients = logisticRegressionFit(X, y);
-  const absCoeffs = coefficients.map(Math.abs);
+  const { weights: rawCoeffs, bias } = logisticRegressionFit(X, y);
+  const absCoeffs = rawCoeffs.map(Math.abs);
   const totalAbs = absCoeffs.reduce((a, b) => a + b, 0);
 
-  const result = features.map((feat, i) => ({
-    attribute: feat.key,
-    displayName: feat.displayName,
-    coefficient: Math.round(coefficients[i] * 10000) / 10000,
-    relativeImportance: totalAbs > 0 ? Math.round((absCoeffs[i] / totalAbs) * 1000) / 10 : 0,
-  }));
+  const stdErrors = computeStdErrors(X, rawCoeffs, bias);
+
+  const result = features.map((feat, i) => {
+    const coef = rawCoeffs[i];
+    const se = stdErrors[i];
+    const z = isFinite(se) && se > 1e-9 ? coef / se : 0;
+    const pVal = pValueTwoTailed(z);
+    return {
+      attribute: feat.key,
+      displayName: feat.displayName,
+      coefficient: Math.round(coef * 10000) / 10000,
+      relativeImportance: totalAbs > 0 ? Math.round((absCoeffs[i] / totalAbs) * 1000) / 10 : 0,
+      standardError: isFinite(se) ? Math.round(se * 10000) / 10000 : null,
+      zScore: Math.round(z * 100) / 100,
+      pValue: Math.round(pVal * 10000) / 10000,
+    };
+  });
 
   result.sort((a, b) => Math.abs(b.coefficient) - Math.abs(a.coefficient));
 
   // ── Dimension-level importance (range method) ──────────────────────────────
-  const dimensionImportance = computeDimensionImportance(dimensions, features, coefficients);
+  const dimensionImportance = computeDimensionImportance(dimensions, features, rawCoeffs);
+
+  // ── Sample size requirements ───────────────────────────────────────────────
+  const sampleRequirements = computeSampleRequirements(dimensions, features, choices.length);
 
   res.json({
     totalChoices: choices.length,
     coefficients: result,
     dimensionImportance,
+    sampleRequirements,
     message: `Análise baseada em ${choices.length} comparações.`,
   });
 });
@@ -558,7 +573,7 @@ router.post("/:id/simulate", async (req, res) => {
     y.push(choice.chosenCardId === choice.cardAId ? 1 : 0);
   }
 
-  const weights = logisticRegressionFit(X, y);
+  const { weights } = logisticRegressionFit(X, y);
 
   const utilities = products.map((p) => {
     const features = buildFeatureNames(dimensions);
@@ -924,7 +939,12 @@ function sigmoid(z: number): number {
   return 1 / (1 + Math.exp(-z));
 }
 
-function logisticRegressionFit(X: number[][], y: number[], lr = 0.1, iters = 1000): number[] {
+function logisticRegressionFit(
+  X: number[][],
+  y: number[],
+  lr = 0.1,
+  iters = 1000
+): { weights: number[]; bias: number } {
   const n = X.length;
   const m = X[0]?.length ?? 0;
   let weights = new Array(m).fill(0);
@@ -943,7 +963,119 @@ function logisticRegressionFit(X: number[][], y: number[], lr = 0.1, iters = 100
     bias -= (lr / n) * gradB;
   }
 
-  return weights;
+  return { weights, bias };
+}
+
+// ── Statistical helpers ────────────────────────────────────────────────────────
+
+function erf(x: number): number {
+  // Abramowitz & Stegun 7.1.26 — max error ~1.5e-7
+  const p = 0.3275911;
+  const [a1, a2, a3, a4, a5] = [0.254829592, -0.284496736, 1.421413741, -1.453152027, 1.061405429];
+  const t = 1 / (1 + p * Math.abs(x));
+  const poly = t * (a1 + t * (a2 + t * (a3 + t * (a4 + t * a5))));
+  const r = 1 - poly * Math.exp(-x * x);
+  return x >= 0 ? r : -r;
+}
+
+function normalCDF(z: number): number {
+  return 0.5 * (1 + erf(z / Math.SQRT2));
+}
+
+function pValueTwoTailed(z: number): number {
+  return 2 * (1 - normalCDF(Math.abs(z)));
+}
+
+function invertMatrix(m: number[][]): number[][] | null {
+  const n = m.length;
+  const aug = m.map((row, i) => [...row, ...Array.from({ length: n }, (_, j) => +(i === j))]);
+
+  for (let col = 0; col < n; col++) {
+    let pivotRow = col;
+    for (let row = col + 1; row < n; row++) {
+      if (Math.abs(aug[row][col]) > Math.abs(aug[pivotRow][col])) pivotRow = row;
+    }
+    [aug[col], aug[pivotRow]] = [aug[pivotRow], aug[col]];
+    if (Math.abs(aug[col][col]) < 1e-12) return null;
+    const piv = aug[col][col];
+    for (let j = 0; j < 2 * n; j++) aug[col][j] /= piv;
+    for (let row = 0; row < n; row++) {
+      if (row === col) continue;
+      const f = aug[row][col];
+      for (let j = 0; j < 2 * n; j++) aug[row][j] -= f * aug[col][j];
+    }
+  }
+
+  return aug.map((row) => row.slice(n));
+}
+
+function computeStdErrors(X: number[][], weights: number[], bias: number): number[] {
+  const n = X.length;
+  const k = weights.length;
+  if (n === 0 || k === 0) return new Array(k).fill(Infinity);
+
+  // Fisher Information Matrix: I = Xᵀ diag(p·(1−p)) X
+  const FIM: number[][] = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let i = 0; i < n; i++) {
+    const z = X[i].reduce((s, xi, j) => s + xi * weights[j], 0) + bias;
+    const p = sigmoid(z);
+    const w = p * (1 - p);
+    for (let j = 0; j < k; j++) {
+      for (let l = 0; l < k; l++) FIM[j][l] += w * X[i][j] * X[i][l];
+    }
+  }
+  for (let j = 0; j < k; j++) FIM[j][j] += 1e-6; // small ridge for stability
+
+  const inv = invertMatrix(FIM);
+  if (!inv) return new Array(k).fill(Infinity);
+
+  return inv.map((row, i) => Math.sqrt(Math.max(0, row[i])));
+}
+
+function computeSampleRequirements(
+  dimensions: Dimension[],
+  features: FeatureInfo[],
+  currentChoices: number
+) {
+  const k = features.length;
+  const lMax = Math.max(
+    ...dimensions.map((d) => (d.isNumeric ? 1 : (d.levels as Array<unknown>).length)),
+    1
+  );
+
+  // Orme (2010) total comparisons: ceil(factor × L_max / 2)
+  // Parameters rule: ceil(k × multiplier)
+  const minAt = (ormeFactor: number, mult: number) =>
+    Math.max(Math.ceil((ormeFactor * lMax) / 2), Math.ceil(k * mult));
+
+  const minChoices = {
+    at90: minAt(420, 10),
+    at95: minAt(500, 15),
+    at99: minAt(600, 25),
+  };
+
+  // Per-dimension share, weighted by number of parameters
+  const dimParams = dimensions.map((d) => ({
+    key: d.key,
+    displayName: d.displayName,
+    params: d.isNumeric ? 1 : Math.max(1, (d.levels as Array<unknown>).length - 1),
+  }));
+  const totalParams = dimParams.reduce((s, d) => s + d.params, 0) || 1;
+
+  const perDimension = dimParams.map((dim) => {
+    const share = dim.params / totalParams;
+    return {
+      key: dim.key,
+      displayName: dim.displayName,
+      minChoices: {
+        at90: Math.max(1, Math.round(minChoices.at90 * share)),
+        at95: Math.max(1, Math.round(minChoices.at95 * share)),
+        at99: Math.max(1, Math.round(minChoices.at99 * share)),
+      },
+    };
+  });
+
+  return { totalParams: k, lMax, minChoices, currentChoices, perDimension };
 }
 
 export default router;

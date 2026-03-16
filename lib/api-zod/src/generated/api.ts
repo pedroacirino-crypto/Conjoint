@@ -297,6 +297,9 @@ export const GetSurveyAnalysisResponse = zod.object({
       displayName: zod.string(),
       coefficient: zod.number(),
       relativeImportance: zod.number(),
+      standardError: zod.number().nullish(),
+      zScore: zod.number(),
+      pValue: zod.number(),
     }),
   ),
   dimensionImportance: zod.array(
@@ -315,6 +318,27 @@ export const GetSurveyAnalysisResponse = zod.object({
       ),
     }),
   ),
+  sampleRequirements: zod.object({
+    totalParams: zod.number(),
+    lMax: zod.number(),
+    minChoices: zod.object({
+      at90: zod.number(),
+      at95: zod.number(),
+      at99: zod.number(),
+    }),
+    currentChoices: zod.number(),
+    perDimension: zod.array(
+      zod.object({
+        key: zod.string(),
+        displayName: zod.string(),
+        minChoices: zod.object({
+          at90: zod.number(),
+          at95: zod.number(),
+          at99: zod.number(),
+        }),
+      }),
+    ),
+  }),
   message: zod.string(),
 });
 
@@ -444,6 +468,9 @@ export const GetAnalysisResponse = zod.object({
       displayName: zod.string(),
       coefficient: zod.number(),
       relativeImportance: zod.number(),
+      standardError: zod.number().nullish(),
+      zScore: zod.number(),
+      pValue: zod.number(),
     }),
   ),
   dimensionImportance: zod.array(
@@ -462,5 +489,26 @@ export const GetAnalysisResponse = zod.object({
       ),
     }),
   ),
+  sampleRequirements: zod.object({
+    totalParams: zod.number(),
+    lMax: zod.number(),
+    minChoices: zod.object({
+      at90: zod.number(),
+      at95: zod.number(),
+      at99: zod.number(),
+    }),
+    currentChoices: zod.number(),
+    perDimension: zod.array(
+      zod.object({
+        key: zod.string(),
+        displayName: zod.string(),
+        minChoices: zod.object({
+          at90: zod.number(),
+          at95: zod.number(),
+          at99: zod.number(),
+        }),
+      }),
+    ),
+  }),
   message: zod.string(),
 });

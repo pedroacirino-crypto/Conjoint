@@ -7,10 +7,12 @@
  */
 import type { CoefficientItem } from "./coefficientItem";
 import type { DimensionImportanceItem } from "./dimensionImportanceItem";
+import type { SampleRequirements } from "./sampleRequirements";
 
 export interface AnalysisResult {
   totalChoices: number;
   coefficients: CoefficientItem[];
   dimensionImportance: DimensionImportanceItem[];
+  sampleRequirements: SampleRequirements;
   message: string;
 }

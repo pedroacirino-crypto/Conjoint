@@ -598,7 +598,52 @@ components:
           type: number
         relativeImportance:
           type: number
-      required: [attribute, displayName, coefficient, relativeImportance]
+        standardError:
+          type: number
+          nullable: true
+        zScore:
+          type: number
+        pValue:
+          type: number
+      required: [attribute, displayName, coefficient, relativeImportance, zScore, pValue]
+
+    SampleDimRequirement:
+      type: object
+      properties:
+        key:
+          type: string
+        displayName:
+          type: string
+        minChoices:
+          type: object
+          properties:
+            at90: { type: integer }
+            at95: { type: integer }
+            at99: { type: integer }
+          required: [at90, at95, at99]
+      required: [key, displayName, minChoices]
+
+    SampleRequirements:
+      type: object
+      properties:
+        totalParams:
+          type: integer
+        lMax:
+          type: integer
+        minChoices:
+          type: object
+          properties:
+            at90: { type: integer }
+            at95: { type: integer }
+            at99: { type: integer }
+          required: [at90, at95, at99]
+        currentChoices:
+          type: integer
+        perDimension:
+          type: array
+          items:
+            $ref: "#/components/schemas/SampleDimRequirement"
+      required: [totalParams, lMax, minChoices, currentChoices, perDimension]
 
     DimensionLevelItem:
       type: object
@@ -643,9 +688,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DimensionImportanceItem"
+        sampleRequirements:
+          $ref: "#/components/schemas/SampleRequirements"
         message:
           type: string
-      required: [totalChoices, coefficients, dimensionImportance, message]
+      required: [totalChoices, coefficients, dimensionImportance, sampleRequirements, message]
 
     SurveyProductConfig:
       type: object
