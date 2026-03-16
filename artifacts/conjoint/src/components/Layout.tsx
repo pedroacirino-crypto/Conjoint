@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { BarChart3, ListChecks, Home, FlaskConical } from "lucide-react";
+import { BarChart3, FlaskConical, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface LayoutProps {
@@ -11,8 +11,7 @@ export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
 
   const navItems = [
-    { path: "/", label: "Início", icon: Home },
-    { path: "/survey", label: "Pesquisa", icon: ListChecks },
+    { path: "/", label: "Painel", icon: LayoutDashboard },
     { path: "/analysis", label: "Resultados", icon: BarChart3 },
     { path: "/simulator", label: "Simulador", icon: FlaskConical },
   ];
@@ -27,6 +26,9 @@ export function Layout({ children }: LayoutProps) {
             </div>
             <span className="font-bold text-lg tracking-tight text-foreground">
               Pay<span className="text-primary">Metrics</span>
+            </span>
+            <span className="ml-2 text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md border border-border">
+              Admin
             </span>
           </div>
 
@@ -80,7 +82,7 @@ export function Layout({ children }: LayoutProps) {
 
       <footer className="border-t border-border py-5 mt-auto bg-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
-          Experimento de Conjoint Analysis &copy; {new Date().getFullYear()}
+          PayMetrics &mdash; Painel de Análise &copy; {new Date().getFullYear()}
         </div>
       </footer>
     </div>

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
 import { Layout } from "@/components/Layout";
+import { RespondentLayout } from "@/components/RespondentLayout";
 import { Home } from "@/pages/Home";
 import { Survey } from "@/pages/Survey";
 import { Analysis } from "@/pages/Analysis";
@@ -19,26 +20,31 @@ const queryClient = new QueryClient({
   },
 });
 
-function Router() {
-  return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/survey" component={Survey} />
-      <Route path="/analysis" component={Analysis} />
-      <Route path="/simulator" component={Simulator} />
-      <Route component={NotFound} />
-    </Switch>
-  );
-}
-
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Layout>
-            <Router />
-          </Layout>
+          <Switch>
+            {/* Respondent-facing survey — minimal layout, no admin nav */}
+            <Route path="/responder">
+              <RespondentLayout>
+                <Survey />
+              </RespondentLayout>
+            </Route>
+
+            {/* Admin panel — full layout with nav */}
+            <Route>
+              <Layout>
+                <Switch>
+                  <Route path="/" component={Home} />
+                  <Route path="/analysis" component={Analysis} />
+                  <Route path="/simulator" component={Simulator} />
+                  <Route component={NotFound} />
+                </Switch>
+              </Layout>
+            </Route>
+          </Switch>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>
