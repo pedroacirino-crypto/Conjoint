@@ -86,6 +86,11 @@ export const GetSurveyResponse = zod
           isNumeric: zod
             .number()
             .describe("1 = numeric dimension, 0 = categorical"),
+          noRepeatInPairs: zod
+            .number()
+            .describe(
+              "1 = both cards in a pair must differ on this dimension, 0 = no constraint",
+            ),
           sortOrder: zod.number(),
         }),
       ),
@@ -137,6 +142,12 @@ export const SetSurveyDimensionsBody = zod.object({
         key: zod.string(),
         displayName: zod.string(),
         isNumeric: zod.boolean(),
+        noRepeatInPairs: zod
+          .boolean()
+          .optional()
+          .describe(
+            "If true, the two cards in any comparison must have different values for this dimension",
+          ),
         levels: zod
           .array(
             zod.object({
@@ -166,6 +177,11 @@ export const SetSurveyDimensionsResponse = zod.object({
       isNumeric: zod
         .number()
         .describe("1 = numeric dimension, 0 = categorical"),
+      noRepeatInPairs: zod
+        .number()
+        .describe(
+          "1 = both cards in a pair must differ on this dimension, 0 = no constraint",
+        ),
       sortOrder: zod.number(),
     }),
   ),

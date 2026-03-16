@@ -25,6 +25,7 @@ export const dimensionsTable = pgTable("dimensions", {
   displayName: text("display_name").notNull(),
   levels: jsonb("levels").notNull().$type<DimensionLevel[]>(),
   isNumeric: integer("is_numeric").notNull().default(0),
+  noRepeatInPairs: integer("no_repeat_in_pairs").notNull().default(0),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 

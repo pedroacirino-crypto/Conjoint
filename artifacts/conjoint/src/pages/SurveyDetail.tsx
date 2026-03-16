@@ -27,6 +27,8 @@ import {
   Send,
   Lock,
   FlaskRound,
+  ToggleLeft,
+  ToggleRight,
 } from "lucide-react";
 import {
   useGetSurvey,
@@ -54,6 +56,7 @@ interface DimensionDraft {
   key: string;
   displayName: string;
   isNumeric: boolean;
+  noRepeatInPairs: boolean;
   levels: LevelDraft[];
 }
 
@@ -82,6 +85,7 @@ function makeDimension(): DimensionDraft {
     key: "",
     displayName: "",
     isNumeric: false,
+    noRepeatInPairs: false,
     levels: [
       { _id: uid(), value: "", label: "" },
       { _id: uid(), value: "", label: "" },
@@ -95,6 +99,7 @@ function dimensionsToDraft(dimensions: Dimension[]): DimensionDraft[] {
     key: d.key,
     displayName: d.displayName,
     isNumeric: !!d.isNumeric,
+    noRepeatInPairs: !!d.noRepeatInPairs,
     levels: (d.levels as Array<{ value: string | number; label: string }>).map((l) => ({
       _id: uid(),
       value: String(l.value),
@@ -232,9 +237,17 @@ function DimensionsView({ dimensions }: { dimensions: Dimension[] }) {
                 <div className="font-semibold text-sm text-foreground truncate">{dim.displayName}</div>
                 <div className="text-xs text-muted-foreground font-mono">{dim.key}</div>
               </div>
-              <span className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
-                {dim.isNumeric ? <><Hash className="w-3 h-3" />Numérico</> : <><Type className="w-3 h-3" />Texto</>}
-              </span>
+              <div className="flex items-center gap-1.5">
+                {!!dim.noRepeatInPairs && (
+                  <span className="flex items-center gap-1 text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+                    <ToggleRight className="w-3 h-3" />
+                    Sem repetição em pares
+                  </span>
+                )}
+                <span className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
+                  {dim.isNumeric ? <><Hash className="w-3 h-3" />Numérico</> : <><Type className="w-3 h-3" />Texto</>}
+                </span>
+              </div>
             </div>
             <div className="p-4">
               <div className="flex flex-wrap gap-2">
@@ -383,15 +396,34 @@ function EditDimensionCard({
           </button>
         )}
       </div>
-      {/* Key */}
-      <div className="px-4 pt-2 pb-1 flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">Chave:</span>
-        <input
-          value={dim.key}
-          onChange={(e) => onChange({ ...dim, key: slugify(e.target.value) })}
-          placeholder="chave_unica"
-          className="text-xs font-mono text-muted-foreground bg-transparent focus:outline-none focus:text-foreground border-b border-transparent focus:border-border transition"
-        />
+      {/* Key + noRepeatInPairs */}
+      <div className="px-4 pt-2 pb-2 flex items-center justify-between gap-2 border-b border-border/50">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Chave:</span>
+          <input
+            value={dim.key}
+            onChange={(e) => onChange({ ...dim, key: slugify(e.target.value) })}
+            placeholder="chave_unica"
+            className="text-xs font-mono text-muted-foreground bg-transparent focus:outline-none focus:text-foreground border-b border-transparent focus:border-border transition"
+          />
+        </div>
+        <button
+          onClick={() => onChange({ ...dim, noRepeatInPairs: !dim.noRepeatInPairs })}
+          title="Se ativado, as duas ofertas exibidas lado a lado nunca terão o mesmo valor nesta dimensão"
+          className={cn(
+            "flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg border transition-all",
+            dim.noRepeatInPairs
+              ? "bg-primary/10 text-primary border-primary/30"
+              : "bg-transparent text-muted-foreground border-border hover:border-primary/30 hover:text-foreground",
+          )}
+        >
+          {dim.noRepeatInPairs ? (
+            <ToggleRight className="w-3.5 h-3.5" />
+          ) : (
+            <ToggleLeft className="w-3.5 h-3.5" />
+          )}
+          Não repetir em pares
+        </button>
       </div>
       {/* Levels */}
       <div className="p-4 pt-2 space-y-2">
@@ -480,6 +512,7 @@ function EditDimensionsPanel({
             key: d.key,
             displayName: d.displayName,
             isNumeric: d.isNumeric,
+            noRepeatInPairs: d.noRepeatInPairs,
             levels: d.levels.map((l) => ({
               value: d.isNumeric ? Number(l.value) : l.value,
               label: l.label,
@@ -758,7 +791,7 @@ export function SurveyDetail() {
     if (!survey) return;
     setIsPublishing(true);
     updateSurvey(
-      { surveyId, data: { status: "published" } },
+      { surveyId, data: { name: survey.name, status: "published" } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetSurveyQueryKey(surveyId) });

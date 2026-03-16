@@ -384,6 +384,9 @@ components:
           type: string
         isNumeric:
           type: boolean
+        noRepeatInPairs:
+          type: boolean
+          description: "If true, the two cards in any comparison must have different values for this dimension"
         levels:
           type: array
           items:
@@ -450,9 +453,12 @@ components:
         isNumeric:
           type: integer
           description: "1 = numeric dimension, 0 = categorical"
+        noRepeatInPairs:
+          type: integer
+          description: "1 = both cards in a pair must differ on this dimension, 0 = no constraint"
         sortOrder:
           type: integer
-      required: [id, surveyId, key, displayName, levels, isNumeric, sortOrder]
+      required: [id, surveyId, key, displayName, levels, isNumeric, noRepeatInPairs, sortOrder]
 
     SurveySummary:
       type: object

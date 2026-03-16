@@ -11,6 +11,8 @@ export interface DimensionInput {
   key: string;
   displayName: string;
   isNumeric: boolean;
+  /** If true, the two cards in any comparison must have different values for this dimension */
+  noRepeatInPairs?: boolean;
   /** @minItems 2 */
   levels: DimensionLevel[];
 }

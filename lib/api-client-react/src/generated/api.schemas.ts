@@ -38,6 +38,8 @@ export interface DimensionInput {
   key: string;
   displayName: string;
   isNumeric: boolean;
+  /** If true, the two cards in any comparison must have different values for this dimension */
+  noRepeatInPairs?: boolean;
   /** @minItems 2 */
   levels: DimensionLevel[];
 }
@@ -55,6 +57,8 @@ export interface Dimension {
   levels: DimensionLevel[];
   /** 1 = numeric dimension, 0 = categorical */
   isNumeric: number;
+  /** 1 = both cards in a pair must differ on this dimension, 0 = no constraint */
+  noRepeatInPairs: number;
   sortOrder: number;
 }
 

@@ -15,5 +15,7 @@ export interface Dimension {
   levels: DimensionLevel[];
   /** 1 = numeric dimension, 0 = categorical */
   isNumeric: number;
+  /** 1 = both cards in a pair must differ on this dimension, 0 = no constraint */
+  noRepeatInPairs: number;
   sortOrder: number;
 }

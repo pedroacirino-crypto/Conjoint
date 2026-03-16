@@ -114,6 +114,7 @@ router.put("/:id/dimensions", async (req, res) => {
       key: string;
       displayName: string;
       isNumeric: boolean;
+      noRepeatInPairs: boolean;
       levels: Array<{ value: string | number; label: string }>;
     }>;
   };
@@ -145,6 +146,7 @@ router.put("/:id/dimensions", async (req, res) => {
         key: d.key,
         displayName: d.displayName,
         isNumeric: d.isNumeric ? 1 : 0,
+        noRepeatInPairs: d.noRepeatInPairs ? 1 : 0,
         levels: d.levels,
         sortOrder: i,
       }))
@@ -265,15 +267,27 @@ router.get("/:id/offers", async (req, res) => {
     seenRaw ? seenRaw.split(",").filter(Boolean) : []
   );
 
-  // Load all cards for this survey
-  const cards = await db
-    .select()
-    .from(cardsTable)
-    .where(eq(cardsTable.surveyId, surveyId));
+  // Load all cards and dimensions (to check noRepeatInPairs constraints)
+  const [cards, dimensions] = await Promise.all([
+    db.select().from(cardsTable).where(eq(cardsTable.surveyId, surveyId)),
+    db.select().from(dimensionsTable).where(eq(dimensionsTable.surveyId, surveyId)),
+  ]);
 
   if (cards.length < 2) {
     res.status(400).json({ error: "Pesquisa não tem cards suficientes" });
     return;
+  }
+
+  // Keys of dimensions that must differ between the two cards
+  const noRepeatKeys = dimensions
+    .filter((d) => d.noRepeatInPairs === 1)
+    .map((d) => d.key);
+
+  // Returns true if the pair violates any noRepeat constraint
+  function violatesConstraints(a: Card, b: Card): boolean {
+    return noRepeatKeys.some(
+      (key) => String(a.attributes[key]) === String(b.attributes[key])
+    );
   }
 
   // Load pair counts: each row is {a: minId, b: maxId, cnt}
@@ -294,7 +308,7 @@ router.get("/:id/offers", async (req, res) => {
   const K = 40;
   const candidates: Array<{ a: Card; b: Card; weight: number; key: string }> = [];
 
-  for (let attempt = 0; attempt < K * 3 && candidates.length < K; attempt++) {
+  for (let attempt = 0; attempt < K * 10 && candidates.length < K; attempt++) {
     const idxA = Math.floor(Math.random() * cards.length);
     let idxB = Math.floor(Math.random() * (cards.length - 1));
     if (idxB >= idxA) idxB++;
@@ -304,6 +318,7 @@ router.get("/:id/offers", async (req, res) => {
     const key = `${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
 
     if (seenKeys.has(key)) continue;
+    if (violatesConstraints(a, b)) continue;
 
     const count = pairCounts.get(key) ?? 0;
     const weight = 1 / (count + 1);
@@ -311,7 +326,20 @@ router.get("/:id/offers", async (req, res) => {
   }
 
   if (candidates.length === 0) {
-    // Fallback: ignore seen constraint (session exhausted all options)
+    // Fallback: ignore seen constraint but still respect noRepeat, then try without any constraint
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const idxA = Math.floor(Math.random() * cards.length);
+      let idxB = Math.floor(Math.random() * (cards.length - 1));
+      if (idxB >= idxA) idxB++;
+      const a = cards[idxA];
+      const b = cards[idxB];
+      if (!violatesConstraints(a, b)) {
+        const key = `${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
+        res.json({ cardA: a, cardB: b, pairCount: pairCounts.get(key) ?? 0 });
+        return;
+      }
+    }
+    // Last resort: ignore all constraints
     const idxA = Math.floor(Math.random() * cards.length);
     let idxB = Math.floor(Math.random() * (cards.length - 1));
     if (idxB >= idxA) idxB++;
