@@ -1,10 +1,11 @@
-import { pgTable, serial, text, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, real, timestamp, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const choicesTable = pgTable("choices", {
   id: serial("id").primaryKey(),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
+  sessionId: text("session_id").notNull().default(""),
   priceRateA: real("price_rate_a").notNull(),
   settlementA: text("settlement_a").notNull(),
   posA: text("pos_a").notNull(),

@@ -47,6 +47,9 @@ export const GetOffersResponse = zod.object({
  * @summary Record a user choice
  */
 export const RecordChoiceBody = zod.object({
+  sessionId: zod
+    .string()
+    .describe("Identificador único da sessão do respondente"),
   priceRateA: zod.number(),
   settlementA: zod.string(),
   posA: zod.string(),

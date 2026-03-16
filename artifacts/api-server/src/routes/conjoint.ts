@@ -29,17 +29,36 @@ router.get("/offers", (_req, res) => {
   res.json({ offerA, offerB });
 });
 
+const MAX_TASKS_PER_SESSION = 10;
+
 router.post("/choices", async (req, res) => {
-  const { priceRateA, settlementA, posA, monthlyFeeA, priceRateB, settlementB, posB, monthlyFeeB, choice } = req.body;
+  const { sessionId, priceRateA, settlementA, posA, monthlyFeeA, priceRateB, settlementB, posB, monthlyFeeB, choice } = req.body;
 
   if (!["A", "B"].includes(choice)) {
     res.status(400).json({ error: "choice deve ser A ou B" });
     return;
   }
 
+  if (!sessionId) {
+    res.status(400).json({ error: "sessionId é obrigatório" });
+    return;
+  }
+
+  // Check how many choices this session already has
+  const sessionChoices = await db
+    .select({ id: choicesTable.id })
+    .from(choicesTable)
+    .where(eq(choicesTable.sessionId, sessionId));
+
+  if (sessionChoices.length >= MAX_TASKS_PER_SESSION) {
+    res.status(400).json({ error: `Limite de ${MAX_TASKS_PER_SESSION} tarefas atingido para esta sessão` });
+    return;
+  }
+
   const [inserted] = await db
     .insert(choicesTable)
     .values({
+      sessionId,
       priceRateA,
       settlementA,
       posA,
@@ -52,7 +71,13 @@ router.post("/choices", async (req, res) => {
     })
     .returning({ id: choicesTable.id });
 
-  res.status(201).json({ id: inserted.id, message: "Escolha registrada com sucesso" });
+  const newCount = sessionChoices.length + 1;
+  res.status(201).json({
+    id: inserted.id,
+    message: "Escolha registrada com sucesso",
+    sessionCount: newCount,
+    isComplete: newCount >= MAX_TASKS_PER_SESSION,
+  });
 });
 
 router.get("/analysis", async (_req, res) => {

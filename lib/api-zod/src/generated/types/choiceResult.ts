@@ -9,4 +9,8 @@
 export interface ChoiceResult {
   id: number;
   message: string;
+  /** Número de escolhas feitas nesta sessão */
+  sessionCount: number;
+  /** Indica se o respondente atingiu o limite de 10 tarefas */
+  isComplete: boolean;
 }

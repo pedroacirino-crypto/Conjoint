@@ -8,6 +8,8 @@
 import type { ChoiceInputChoice } from "./choiceInputChoice";
 
 export interface ChoiceInput {
+  /** Identificador único da sessão do respondente */
+  sessionId: string;
   priceRateA: number;
   settlementA: string;
   posA: string;

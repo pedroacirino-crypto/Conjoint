@@ -119,6 +119,9 @@ components:
     ChoiceInput:
       type: object
       properties:
+        sessionId:
+          type: string
+          description: "Identificador único da sessão do respondente"
         priceRateA:
           type: number
         settlementA:
@@ -139,6 +142,7 @@ components:
           type: string
           enum: ["A", "B"]
       required:
+        - sessionId
         - priceRateA
         - settlementA
         - posA
@@ -156,9 +160,17 @@ components:
           type: integer
         message:
           type: string
+        sessionCount:
+          type: integer
+          description: "Número de escolhas feitas nesta sessão"
+        isComplete:
+          type: boolean
+          description: "Indica se o respondente atingiu o limite de 10 tarefas"
       required:
         - id
         - message
+        - sessionCount
+        - isComplete
 
     CoefficientItem:
       type: object

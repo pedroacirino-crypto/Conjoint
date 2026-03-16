@@ -1,6 +1,6 @@
 import { useConjointAnalysis } from "@/hooks/use-conjoint";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertCircle, FileBarChart, Trophy, ArrowRight } from "lucide-react";
+import { AlertCircle, FileBarChart, Trophy, ArrowRight, BarChart3 } from "lucide-react";
 import { formatPercentage } from "@/lib/utils";
 import { Link } from "wouter";
 

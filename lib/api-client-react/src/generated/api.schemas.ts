@@ -34,6 +34,8 @@ export const ChoiceInputChoice = {
 } as const;
 
 export interface ChoiceInput {
+  /** Identificador único da sessão do respondente */
+  sessionId: string;
   priceRateA: number;
   settlementA: string;
   posA: string;
@@ -48,6 +50,10 @@ export interface ChoiceInput {
 export interface ChoiceResult {
   id: number;
   message: string;
+  /** Número de escolhas feitas nesta sessão */
+  sessionCount: number;
+  /** Indica se o respondente atingiu o limite de 10 tarefas */
+  isComplete: boolean;
 }
 
 export interface CoefficientItem {
