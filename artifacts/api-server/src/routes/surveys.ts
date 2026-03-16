@@ -151,8 +151,15 @@ router.put("/:id/dimensions", async (req, res) => {
     )
     .returning();
 
-  // Also wipe existing cards (dimensions changed → cards are stale)
+  // Wipe existing choices first (FK: choices → cards), then cards
+  await db.delete(choicesV2Table).where(eq(choicesV2Table.surveyId, surveyId));
   await db.delete(cardsTable).where(eq(cardsTable.surveyId, surveyId));
+
+  // Reset to testing status so the survey needs regeneration
+  await db
+    .update(surveysTable)
+    .set({ status: "testing" })
+    .where(eq(surveysTable.id, surveyId));
 
   res.json({ dimensions: inserted });
 });
@@ -173,7 +180,8 @@ router.post("/:id/generate", async (req, res) => {
     return;
   }
 
-  // Delete existing cards
+  // Delete existing choices first (FK: choices → cards), then cards
+  await db.delete(choicesV2Table).where(eq(choicesV2Table.surveyId, surveyId));
   await db.delete(cardsTable).where(eq(cardsTable.surveyId, surveyId));
 
   // Full factorial: cartesian product of all levels
@@ -193,10 +201,10 @@ router.post("/:id/generate", async (req, res) => {
 
   const inserted = await db.insert(cardsTable).values(cardValues).returning();
 
-  // Activate survey if still draft
+  // Move to "testing" (cards generated, editable, not yet published)
   await db
     .update(surveysTable)
-    .set({ status: "active" })
+    .set({ status: "testing" })
     .where(eq(surveysTable.id, surveyId));
 
   res.json({

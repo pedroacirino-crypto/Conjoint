@@ -83,20 +83,27 @@ function SurveyCard({ survey, index }: { survey: SurveySummary; index: number })
 
         <span
           className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${
-            survey.status === "active"
+            survey.status === "published" || survey.status === "active"
               ? "bg-primary/10 text-primary border-primary/20"
-              : "bg-muted text-muted-foreground border-border"
+              : survey.status === "testing"
+                ? "bg-amber-50 text-amber-700 border-amber-200"
+                : "bg-muted text-muted-foreground border-border"
           }`}
         >
-          {survey.status === "active" ? (
+          {survey.status === "published" || survey.status === "active" ? (
             <>
               <CircleDot className="w-3 h-3 animate-pulse" />
-              Ativa
+              Publicada
+            </>
+          ) : survey.status === "testing" ? (
+            <>
+              <CircleDot className="w-3 h-3" />
+              Em teste
             </>
           ) : (
             <>
               <CircleDot className="w-3 h-3" />
-              {survey.status === "draft" ? "Rascunho" : "Encerrada"}
+              Rascunho
             </>
           )}
         </span>

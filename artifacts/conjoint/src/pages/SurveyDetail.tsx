@@ -24,18 +24,20 @@ import {
   Trash2,
   RefreshCw,
   TriangleAlert,
+  Send,
+  Lock,
+  FlaskRound,
 } from "lucide-react";
 import {
   useGetSurvey,
   useListSurveyCards,
   useSetSurveyDimensions,
   useGenerateSurveyCards,
-} from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
-import {
+  useUpdateSurvey,
   getGetSurveyQueryKey,
   getListSurveyCardsQueryKey,
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import type { Dimension, SurveyCard } from "@workspace/api-client-react";
 
@@ -150,19 +152,42 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
+type SurveyStatus = "draft" | "testing" | "published" | "active";
+
+function statusMeta(status: string): { label: string; className: string; icon: React.ReactNode } {
+  switch (status) {
+    case "published":
+    case "active":
+      return {
+        label: "Publicada",
+        className: "bg-primary/10 text-primary border-primary/20",
+        icon: <CircleDot className="w-3 h-3 animate-pulse" />,
+      };
+    case "testing":
+      return {
+        label: "Em teste",
+        className: "bg-amber-50 text-amber-700 border-amber-200",
+        icon: <FlaskRound className="w-3 h-3" />,
+      };
+    default:
+      return {
+        label: "Rascunho",
+        className: "bg-muted text-muted-foreground border-border",
+        icon: <CircleDot className="w-3 h-3" />,
+      };
+  }
+}
+
+function isEditable(status: string): boolean {
+  return status !== "published" && status !== "active";
+}
+
 function StatusBadge({ status }: { status: string }) {
-  const isActive = status === "active";
+  const { label, className, icon } = statusMeta(status);
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border",
-        isActive
-          ? "bg-primary/10 text-primary border-primary/20"
-          : "bg-muted text-muted-foreground border-border",
-      )}
-    >
-      <CircleDot className={cn("w-3 h-3", isActive && "animate-pulse")} />
-      {status === "active" ? "Ativa" : status === "draft" ? "Rascunho" : "Encerrada"}
+    <span className={cn("inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border", className)}>
+      {icon}
+      {label}
     </span>
   );
 }
@@ -712,11 +737,15 @@ export function SurveyDetail() {
   const surveyId = parseInt(params.id || "0", 10);
   const [tab, setTab] = useState<"dimensions" | "cards">("dimensions");
   const [editMode, setEditMode] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
 
+  const queryClient = useQueryClient();
   const { data: survey, isLoading, isError } = useGetSurvey(surveyId);
+  const { mutate: updateSurvey } = useUpdateSurvey();
   const dimensions = (survey?.dimensions ?? []) as Dimension[];
   const surveyLink = useSurveyLink(surveyId);
   const hasResponses = (survey?.totalChoices ?? 0) > 0;
+  const canEdit = survey ? isEditable(survey.status) : false;
 
   const enterEditMode = () => {
     setTab("dimensions");
@@ -724,6 +753,21 @@ export function SurveyDetail() {
   };
 
   const exitEditMode = () => setEditMode(false);
+
+  const handlePublish = () => {
+    if (!survey) return;
+    setIsPublishing(true);
+    updateSurvey(
+      { surveyId, data: { status: "published" } },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getGetSurveyQueryKey(surveyId) });
+          setIsPublishing(false);
+        },
+        onError: () => setIsPublishing(false),
+      },
+    );
+  };
 
   if (isLoading) {
     return (
@@ -772,9 +816,9 @@ export function SurveyDetail() {
             <p className="text-sm text-muted-foreground mt-1">{survey.description}</p>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
           <StatusBadge status={survey.status} />
-          {!editMode && (
+          {!editMode && canEdit && (
             <button
               onClick={enterEditMode}
               className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
@@ -782,6 +826,26 @@ export function SurveyDetail() {
               <Pencil className="w-3.5 h-3.5" />
               Editar dimensões
             </button>
+          )}
+          {!editMode && survey.status === "testing" && (survey.cardCount ?? 0) > 0 && (
+            <button
+              onClick={handlePublish}
+              disabled={isPublishing}
+              className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-60"
+            >
+              {isPublishing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+              Publicar pesquisa
+            </button>
+          )}
+          {!editMode && !canEdit && (
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground px-3 py-1.5 rounded-lg border border-border bg-muted/30">
+              <Lock className="w-3.5 h-3.5" />
+              Edição bloqueada
+            </span>
           )}
         </div>
       </div>
