@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useParams, Link } from "wouter";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   CircleDot,
@@ -18,10 +18,107 @@ import {
   AlertCircle,
   Hash,
   Type,
+  Pencil,
+  X,
+  Plus,
+  Trash2,
+  RefreshCw,
+  TriangleAlert,
 } from "lucide-react";
-import { useGetSurvey, useListSurveyCards } from "@workspace/api-client-react";
+import {
+  useGetSurvey,
+  useListSurveyCards,
+  useSetSurveyDimensions,
+  useGenerateSurveyCards,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  getGetSurveyQueryKey,
+  getListSurveyCardsQueryKey,
+} from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 import type { Dimension, SurveyCard } from "@workspace/api-client-react";
+
+// ─── Draft types for editable dimensions ──────────────────────────────────────
+
+interface LevelDraft {
+  _id: string;
+  value: string;
+  label: string;
+}
+
+interface DimensionDraft {
+  _id: string;
+  key: string;
+  displayName: string;
+  isNumeric: boolean;
+  levels: LevelDraft[];
+}
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function slugify(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 32);
+}
+
+function calcCardCount(dims: DimensionDraft[]): number {
+  if (dims.length === 0) return 0;
+  return dims.reduce((acc, d) => acc * Math.max(d.levels.length, 1), 1);
+}
+
+function makeDimension(): DimensionDraft {
+  return {
+    _id: uid(),
+    key: "",
+    displayName: "",
+    isNumeric: false,
+    levels: [
+      { _id: uid(), value: "", label: "" },
+      { _id: uid(), value: "", label: "" },
+    ],
+  };
+}
+
+function dimensionsToDraft(dimensions: Dimension[]): DimensionDraft[] {
+  return dimensions.map((d) => ({
+    _id: uid(),
+    key: d.key,
+    displayName: d.displayName,
+    isNumeric: !!d.isNumeric,
+    levels: (d.levels as Array<{ value: string | number; label: string }>).map((l) => ({
+      _id: uid(),
+      value: String(l.value),
+      label: l.label,
+    })),
+  }));
+}
+
+function validateDimensions(dims: DimensionDraft[]): string | null {
+  if (dims.length === 0) return "Adicione ao menos uma dimensão.";
+  for (const d of dims) {
+    if (!d.displayName.trim()) return "Todas as dimensões precisam de um nome.";
+    if (!d.key.trim()) return "Todas as dimensões precisam de uma chave.";
+    if (d.levels.length < 2)
+      return `A dimensão "${d.displayName}" precisa de ao menos 2 níveis.`;
+    for (const l of d.levels) {
+      if (!String(l.value).trim())
+        return `Preencha todos os valores da dimensão "${d.displayName}".`;
+      if (!l.label.trim())
+        return `Preencha todos os rótulos da dimensão "${d.displayName}".`;
+    }
+  }
+  const keys = dims.map((d) => d.key);
+  if (new Set(keys).size !== keys.length) return "Cada dimensão deve ter uma chave única.";
+  return null;
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -53,8 +150,6 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-// ─── Status badge ──────────────────────────────────────────────────────────────
-
 function StatusBadge({ status }: { status: string }) {
   const isActive = status === "active";
   return (
@@ -72,9 +167,19 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ─── Dimensions Section ────────────────────────────────────────────────────────
+function StatBox({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="bg-muted/30 border border-border rounded-xl p-4">
+      <div className="text-xs text-muted-foreground mb-1">{label}</div>
+      <div className="text-xl font-bold text-foreground tabular-nums">{value}</div>
+      {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
+    </div>
+  );
+}
 
-function DimensionsSection({ dimensions }: { dimensions: Dimension[] }) {
+// ─── Read-only Dimensions View ─────────────────────────────────────────────────
+
+function DimensionsView({ dimensions }: { dimensions: Dimension[] }) {
   if (dimensions.length === 0) {
     return (
       <div className="py-8 text-center text-muted-foreground text-sm">
@@ -82,7 +187,6 @@ function DimensionsSection({ dimensions }: { dimensions: Dimension[] }) {
       </div>
     );
   }
-
   return (
     <div className="space-y-4">
       {dimensions.map((dim, i) => {
@@ -100,26 +204,17 @@ function DimensionsSection({ dimensions }: { dimensions: Dimension[] }) {
                 {i + 1}
               </span>
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-sm text-foreground truncate">
-                  {dim.displayName}
-                </div>
+                <div className="font-semibold text-sm text-foreground truncate">{dim.displayName}</div>
                 <div className="text-xs text-muted-foreground font-mono">{dim.key}</div>
               </div>
               <span className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-border">
-                {dim.isNumeric ? (
-                  <><Hash className="w-3 h-3" />Numérico</>
-                ) : (
-                  <><Type className="w-3 h-3" />Texto</>
-                )}
+                {dim.isNumeric ? <><Hash className="w-3 h-3" />Numérico</> : <><Type className="w-3 h-3" />Texto</>}
               </span>
             </div>
             <div className="p-4">
               <div className="flex flex-wrap gap-2">
                 {levels.map((level, li) => (
-                  <div
-                    key={li}
-                    className="flex items-center gap-2 bg-muted/40 border border-border rounded-lg px-3 py-1.5"
-                  >
+                  <div key={li} className="flex items-center gap-2 bg-muted/40 border border-border rounded-lg px-3 py-1.5">
                     <span className="text-xs font-mono text-muted-foreground">{String(level.value)}</span>
                     <span className="text-xs text-border">·</span>
                     <span className="text-xs font-medium text-foreground">{level.label}</span>
@@ -133,6 +228,362 @@ function DimensionsSection({ dimensions }: { dimensions: Dimension[] }) {
           </motion.div>
         );
       })}
+    </div>
+  );
+}
+
+// ─── Editable Dimension Card ───────────────────────────────────────────────────
+
+function EditLevelRow({
+  level,
+  isNumeric,
+  onChange,
+  onRemove,
+  canRemove,
+}: {
+  level: LevelDraft;
+  isNumeric: boolean;
+  onChange: (l: LevelDraft) => void;
+  onRemove: () => void;
+  canRemove: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        value={level.value}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange({ ...level, value: v, label: level.label || v });
+        }}
+        placeholder={isNumeric ? "1.99" : "valor"}
+        className="flex-1 px-2.5 py-1.5 rounded-md border border-border bg-white text-xs focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+      />
+      <input
+        value={level.label}
+        onChange={(e) => onChange({ ...level, label: e.target.value })}
+        placeholder="rótulo exibido"
+        className="flex-1 px-2.5 py-1.5 rounded-md border border-border bg-white text-xs focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+      />
+      {canRemove ? (
+        <button
+          onClick={onRemove}
+          className="w-6 h-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+        >
+          <Trash2 className="w-3 h-3" />
+        </button>
+      ) : (
+        <div className="w-6" />
+      )}
+    </div>
+  );
+}
+
+function EditDimensionCard({
+  dim,
+  index,
+  totalDims,
+  onChange,
+  onRemove,
+}: {
+  dim: DimensionDraft;
+  index: number;
+  totalDims: number;
+  onChange: (d: DimensionDraft) => void;
+  onRemove: () => void;
+}) {
+  const updateLevel = (i: number, updated: LevelDraft) => {
+    const levels = [...dim.levels];
+    levels[i] = updated;
+    onChange({ ...dim, levels });
+  };
+  const removeLevel = (i: number) =>
+    onChange({ ...dim, levels: dim.levels.filter((_, idx) => idx !== i) });
+  const addLevel = () =>
+    onChange({ ...dim, levels: [...dim.levels, { _id: uid(), value: "", label: "" }] });
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.18 }}
+      className="bg-card border border-border rounded-xl overflow-hidden shadow-sm"
+    >
+      {/* Header */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-muted/20">
+        <span className="w-6 h-6 bg-primary/10 text-primary rounded-md flex items-center justify-center text-xs font-bold shrink-0">
+          {index + 1}
+        </span>
+        <input
+          value={dim.displayName}
+          onChange={(e) => {
+            const name = e.target.value;
+            const newKey =
+              dim.key === "" || dim.key === slugify(dim.displayName)
+                ? slugify(name)
+                : dim.key;
+            onChange({ ...dim, displayName: name, key: newKey });
+          }}
+          placeholder="Nome da dimensão (ex: Taxa de Processamento)"
+          className="flex-1 bg-transparent font-semibold text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+        />
+        {/* Tipo */}
+        <div className="flex items-center gap-1 bg-muted rounded-lg p-0.5 shrink-0">
+          <button
+            onClick={() => onChange({ ...dim, isNumeric: false })}
+            className={cn(
+              "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-all",
+              !dim.isNumeric ? "bg-white shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Type className="w-3 h-3" />Texto
+          </button>
+          <button
+            onClick={() => onChange({ ...dim, isNumeric: true })}
+            className={cn(
+              "flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-all",
+              dim.isNumeric ? "bg-white shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <Hash className="w-3 h-3" />Número
+          </button>
+        </div>
+        {totalDims > 1 && (
+          <button
+            onClick={onRemove}
+            className="w-6 h-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {/* Key */}
+      <div className="px-4 pt-2 pb-1 flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Chave:</span>
+        <input
+          value={dim.key}
+          onChange={(e) => onChange({ ...dim, key: slugify(e.target.value) })}
+          placeholder="chave_unica"
+          className="text-xs font-mono text-muted-foreground bg-transparent focus:outline-none focus:text-foreground border-b border-transparent focus:border-border transition"
+        />
+      </div>
+      {/* Levels */}
+      <div className="p-4 pt-2 space-y-2">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            Níveis ({dim.levels.length})
+          </span>
+          <div className="flex gap-1 text-xs text-muted-foreground">
+            <span className="w-[calc(50%-16px)]">Valor</span>
+            <span className="w-[calc(50%-16px)]">Rótulo exibido</span>
+          </div>
+        </div>
+        <AnimatePresence mode="popLayout">
+          {dim.levels.map((level, li) => (
+            <motion.div
+              key={level._id}
+              layout
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.15 }}
+            >
+              <EditLevelRow
+                level={level}
+                isNumeric={dim.isNumeric}
+                onChange={(updated) => updateLevel(li, updated)}
+                onRemove={() => removeLevel(li)}
+                canRemove={dim.levels.length > 2}
+              />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        <button
+          onClick={addLevel}
+          className="mt-1 flex items-center gap-1.5 text-xs text-primary font-medium hover:underline"
+        >
+          <Plus className="w-3 h-3" />
+          Adicionar nível
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Edit Dimensions Panel ─────────────────────────────────────────────────────
+
+function EditDimensionsPanel({
+  surveyId,
+  initial,
+  hasResponses,
+  onCancel,
+  onSaved,
+}: {
+  surveyId: number;
+  initial: DimensionDraft[];
+  hasResponses: boolean;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [dims, setDims] = useState<DimensionDraft[]>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"edit" | "generating">("edit");
+  const [genCount, setGenCount] = useState<number | null>(null);
+
+  const { mutate: saveDims, isPending: isSaving } = useSetSurveyDimensions();
+  const { mutate: generateCards, isPending: isGenerating } = useGenerateSurveyCards();
+  const queryClient = useQueryClient();
+
+  const totalCards = calcCardCount(dims);
+
+  const addDimension = () => setDims((d) => [...d, makeDimension()]);
+  const removeDimension = (id: string) => setDims((d) => d.filter((x) => x._id !== id));
+  const updateDimension = (id: string, updated: DimensionDraft) =>
+    setDims((d) => d.map((x) => (x._id === id ? updated : x)));
+
+  const handleSaveAndGenerate = useCallback(() => {
+    setError(null);
+    const err = validateDimensions(dims);
+    if (err) { setError(err); return; }
+
+    saveDims(
+      {
+        surveyId,
+        data: {
+          dimensions: dims.map((d) => ({
+            key: d.key,
+            displayName: d.displayName,
+            isNumeric: d.isNumeric,
+            levels: d.levels.map((l) => ({
+              value: d.isNumeric ? Number(l.value) : l.value,
+              label: l.label,
+            })),
+          })),
+        },
+      },
+      {
+        onSuccess: () => {
+          setPhase("generating");
+          generateCards(
+            { surveyId },
+            {
+              onSuccess: (result) => {
+                setGenCount(result.count);
+                queryClient.invalidateQueries({ queryKey: getGetSurveyQueryKey(surveyId) });
+                queryClient.invalidateQueries({ queryKey: getListSurveyCardsQueryKey(surveyId) });
+                onSaved();
+              },
+              onError: (e) => {
+                setPhase("edit");
+                setError(`Erro ao gerar cartões: ${String(e)}`);
+              },
+            },
+          );
+        },
+        onError: (e) => setError(`Erro ao salvar dimensões: ${String(e)}`),
+      },
+    );
+  }, [dims, surveyId, saveDims, generateCards, queryClient, onSaved]);
+
+  const isLoading = isSaving || isGenerating;
+
+  return (
+    <div className="space-y-4">
+      {/* Warning when has responses */}
+      {hasResponses && (
+        <div className="flex items-start gap-3 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3 text-sm text-yellow-800">
+          <TriangleAlert className="w-4 h-4 mt-0.5 shrink-0 text-yellow-600" />
+          <p>
+            Esta pesquisa já tem respostas coletadas. Alterar as dimensões e regenerar os cartões
+            irá <strong>invalidar as análises anteriores</strong>.
+          </p>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm text-muted-foreground">Configure cada atributo e seus níveis.</p>
+        </div>
+        <div className="text-right shrink-0 ml-4">
+          <div className="text-xs text-muted-foreground">Cartões a gerar</div>
+          <div className="text-2xl font-bold text-primary tabular-nums">{totalCards}</div>
+          <div className="text-xs text-muted-foreground">
+            {dims.map((d) => Math.max(d.levels.length, 1)).join(" × ")}
+          </div>
+        </div>
+      </div>
+
+      {/* Dimension cards */}
+      <AnimatePresence mode="popLayout">
+        {dims.map((dim, i) => (
+          <EditDimensionCard
+            key={dim._id}
+            dim={dim}
+            index={i}
+            totalDims={dims.length}
+            onChange={(updated) => updateDimension(dim._id, updated)}
+            onRemove={() => removeDimension(dim._id)}
+          />
+        ))}
+      </AnimatePresence>
+
+      {/* Add dimension */}
+      <button
+        onClick={addDimension}
+        className="w-full py-3 border-2 border-dashed border-primary/30 rounded-xl text-sm text-primary font-medium hover:border-primary/60 hover:bg-primary/5 transition-colors flex items-center justify-center gap-2"
+      >
+        <Plus className="w-4 h-4" />
+        Adicionar dimensão
+      </button>
+
+      {/* Error */}
+      {error && (
+        <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/20 text-destructive rounded-xl px-4 py-3 text-sm">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          {error}
+        </div>
+      )}
+
+      {/* Footer actions */}
+      <div className="flex items-center justify-between pt-2 border-t border-border">
+        <button
+          onClick={onCancel}
+          disabled={isLoading}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium border border-border bg-white text-foreground hover:border-primary/40 hover:text-primary transition-colors disabled:opacity-50"
+        >
+          <X className="w-4 h-4" />
+          Cancelar
+        </button>
+
+        <button
+          onClick={handleSaveAndGenerate}
+          disabled={isLoading || totalCards === 0}
+          className={cn(
+            "flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all shadow-sm",
+            "bg-primary text-white hover:bg-primary/90 active:scale-[0.99]",
+            (isLoading || totalCards === 0) && "opacity-60 cursor-not-allowed",
+          )}
+        >
+          {phase === "generating" ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Gerando {totalCards} cartões...
+            </>
+          ) : isSaving ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Salvando dimensões...
+            </>
+          ) : (
+            <>
+              <RefreshCw className="w-4 h-4" />
+              Salvar e Gerar {totalCards} Cartões
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }
@@ -169,14 +620,9 @@ function CardsSection({
       <div className="py-10 text-center">
         <LayoutGrid className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
         <p className="text-sm text-muted-foreground">
-          Nenhum cartão gerado. Use o Wizard para gerar os cartões desta pesquisa.
+          Nenhum cartão gerado ainda. Edite as dimensões e clique em{" "}
+          <strong>Salvar e Gerar Cartões</strong>.
         </p>
-        <Link
-          href="/surveys/new"
-          className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-full bg-primary text-white hover:bg-primary/90 transition-colors"
-        >
-          Nova pesquisa com cartões
-        </Link>
       </div>
     );
   }
@@ -185,7 +631,7 @@ function CardsSection({
     <div>
       <div className="flex items-center justify-between mb-4">
         <span className="text-sm text-muted-foreground">
-          <span className="font-semibold text-foreground">{total}</span> cartões gerados (produto cartesiano)
+          <span className="font-semibold text-foreground">{total}</span> cartões (produto cartesiano)
         </span>
         {totalPages > 1 && (
           <div className="flex items-center gap-2">
@@ -224,7 +670,7 @@ function CardsSection({
           </thead>
           <tbody className="divide-y divide-border">
             {pageCards.map((card, i) => {
-              const levels_map = Object.fromEntries(
+              const levelsMap = Object.fromEntries(
                 dimensions.map((d) => {
                   const lvls = d.levels as Array<{ value: string | number; label: string }>;
                   const rawVal = card.attributes[d.key];
@@ -233,16 +679,13 @@ function CardsSection({
                 }),
               );
               return (
-                <tr
-                  key={card.id}
-                  className={cn("hover:bg-muted/20", i % 2 === 0 && "bg-white")}
-                >
+                <tr key={card.id} className={cn("hover:bg-muted/20", i % 2 === 0 && "bg-white")}>
                   <td className="px-3 py-2 text-muted-foreground font-mono">
                     {page * PAGE_SIZE + i + 1}
                   </td>
                   {dimensions.map((d) => (
                     <td key={d.key} className="px-3 py-2 font-medium text-foreground">
-                      {levels_map[d.key]}
+                      {levelsMap[d.key]}
                     </td>
                   ))}
                 </tr>
@@ -251,18 +694,6 @@ function CardsSection({
           </tbody>
         </table>
       </div>
-    </div>
-  );
-}
-
-// ─── Stat Box ──────────────────────────────────────────────────────────────────
-
-function StatBox({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="bg-muted/30 border border-border rounded-xl p-4">
-      <div className="text-xs text-muted-foreground mb-1">{label}</div>
-      <div className="text-xl font-bold text-foreground tabular-nums">{value}</div>
-      {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
     </div>
   );
 }
@@ -280,10 +711,19 @@ export function SurveyDetail() {
   const params = useParams<{ id: string }>();
   const surveyId = parseInt(params.id || "0", 10);
   const [tab, setTab] = useState<"dimensions" | "cards">("dimensions");
+  const [editMode, setEditMode] = useState(false);
 
   const { data: survey, isLoading, isError } = useGetSurvey(surveyId);
   const dimensions = (survey?.dimensions ?? []) as Dimension[];
   const surveyLink = useSurveyLink(surveyId);
+  const hasResponses = (survey?.totalChoices ?? 0) > 0;
+
+  const enterEditMode = () => {
+    setTab("dimensions");
+    setEditMode(true);
+  };
+
+  const exitEditMode = () => setEditMode(false);
 
   if (isLoading) {
     return (
@@ -332,31 +772,26 @@ export function SurveyDetail() {
             <p className="text-sm text-muted-foreground mt-1">{survey.description}</p>
           )}
         </div>
-        <StatusBadge status={survey.status} />
+        <div className="flex items-center gap-2 shrink-0">
+          <StatusBadge status={survey.status} />
+          {!editMode && (
+            <button
+              onClick={enterEditMode}
+              className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Editar dimensões
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <StatBox
-          label="Respostas"
-          value={String(survey.totalChoices ?? 0)}
-          sub="comparações registradas"
-        />
-        <StatBox
-          label="Dimensões"
-          value={String(dimensions.length)}
-          sub="atributos configurados"
-        />
-        <StatBox
-          label="Cartões"
-          value={String(survey.cardCount ?? 0)}
-          sub="produto cartesiano"
-        />
-        <StatBox
-          label="Tarefas/respondente"
-          value={String(survey.tasksPerRespondent)}
-          sub="comparações por sessão"
-        />
+        <StatBox label="Respostas" value={String(survey.totalChoices ?? 0)} sub="comparações registradas" />
+        <StatBox label="Dimensões" value={String(dimensions.length)} sub="atributos configurados" />
+        <StatBox label="Cartões" value={String(survey.cardCount ?? 0)} sub="produto cartesiano" />
+        <StatBox label="Tarefas/respondente" value={String(survey.tasksPerRespondent)} sub="comparações por sessão" />
       </div>
 
       {/* Link */}
@@ -379,8 +814,8 @@ export function SurveyDetail() {
         </div>
       </div>
 
-      {/* Actions */}
-      {(survey.totalChoices ?? 0) > 0 && (
+      {/* Analysis actions */}
+      {hasResponses && (
         <div className="flex flex-wrap gap-2 mb-6">
           <Link
             href="/analysis"
@@ -399,36 +834,75 @@ export function SurveyDetail() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="border-b border-border mb-6">
-        <div className="flex gap-1">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id as "dimensions" | "cards")}
-                className={cn(
-                  "flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors",
-                  active
-                    ? "border-primary text-primary"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <Icon className="w-4 h-4" />
-                {t.label}
-              </button>
-            );
-          })}
+      {/* Tabs — hidden in edit mode */}
+      {!editMode && (
+        <div className="border-b border-border mb-6">
+          <div className="flex gap-1">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id as "dimensions" | "cards")}
+                  className={cn(
+                    "flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors",
+                    active
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
-
-      {/* Tab content */}
-      {tab === "dimensions" && <DimensionsSection dimensions={dimensions} />}
-      {tab === "cards" && (
-        <CardsSection surveyId={surveyId} dimensions={dimensions} />
       )}
+
+      {/* Edit mode label */}
+      {editMode && (
+        <div className="flex items-center gap-2 mb-6">
+          <div className="flex-1 h-px bg-border" />
+          <span className="text-xs font-semibold text-primary uppercase tracking-wide px-2">
+            Modo de edição
+          </span>
+          <div className="flex-1 h-px bg-border" />
+        </div>
+      )}
+
+      {/* Content */}
+      <AnimatePresence mode="wait">
+        {editMode ? (
+          <motion.div
+            key="edit"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+          >
+            <EditDimensionsPanel
+              surveyId={surveyId}
+              initial={dimensionsToDraft(dimensions)}
+              hasResponses={hasResponses}
+              onCancel={exitEditMode}
+              onSaved={exitEditMode}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="view"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            {tab === "dimensions" && <DimensionsView dimensions={dimensions} />}
+            {tab === "cards" && <CardsSection surveyId={surveyId} dimensions={dimensions} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
