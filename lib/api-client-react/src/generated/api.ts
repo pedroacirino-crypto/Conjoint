@@ -21,13 +21,18 @@ import type {
   CardPair,
   ChoiceInput,
   ChoiceResult,
+  DimensionsInput,
+  DimensionsResult,
+  GenerateCardsResult,
   GetSurveyOffersParams,
   HealthStatus,
   OfferPair,
   SimulateInput,
   SimulateResult,
+  Survey,
   SurveyChoiceInput,
   SurveyDetail,
+  SurveyInput,
   SurveyListResult,
   SurveySimulateInput,
 } from "./api.schemas";
@@ -192,6 +197,92 @@ export function useListSurveys<
 }
 
 /**
+ * @summary Create a new survey (starts as draft)
+ */
+export const getCreateSurveyUrl = () => {
+  return `/api/surveys`;
+};
+
+export const createSurvey = async (
+  surveyInput: SurveyInput,
+  options?: RequestInit,
+): Promise<Survey> => {
+  return customFetch<Survey>(getCreateSurveyUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(surveyInput),
+  });
+};
+
+export const getCreateSurveyMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSurvey>>,
+    TError,
+    { data: BodyType<SurveyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSurvey>>,
+  TError,
+  { data: BodyType<SurveyInput> },
+  TContext
+> => {
+  const mutationKey = ["createSurvey"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSurvey>>,
+    { data: BodyType<SurveyInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSurvey(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSurveyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSurvey>>
+>;
+export type CreateSurveyMutationBody = BodyType<SurveyInput>;
+export type CreateSurveyMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new survey (starts as draft)
+ */
+export const useCreateSurvey = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSurvey>>,
+    TError,
+    { data: BodyType<SurveyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSurvey>>,
+  TError,
+  { data: BodyType<SurveyInput> },
+  TContext
+> => {
+  return useMutation(getCreateSurveyMutationOptions(options));
+};
+
+/**
  * @summary Get survey details with dimensions
  */
 export const getGetSurveyUrl = (surveyId: number) => {
@@ -268,6 +359,352 @@ export function useGetSurvey<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetSurveyQueryOptions(surveyId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update survey basic info
+ */
+export const getUpdateSurveyUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}`;
+};
+
+export const updateSurvey = async (
+  surveyId: number,
+  surveyInput: SurveyInput,
+  options?: RequestInit,
+): Promise<Survey> => {
+  return customFetch<Survey>(getUpdateSurveyUrl(surveyId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(surveyInput),
+  });
+};
+
+export const getUpdateSurveyMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSurvey>>,
+    TError,
+    { surveyId: number; data: BodyType<SurveyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSurvey>>,
+  TError,
+  { surveyId: number; data: BodyType<SurveyInput> },
+  TContext
+> => {
+  const mutationKey = ["updateSurvey"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSurvey>>,
+    { surveyId: number; data: BodyType<SurveyInput> }
+  > = (props) => {
+    const { surveyId, data } = props ?? {};
+
+    return updateSurvey(surveyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSurveyMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSurvey>>
+>;
+export type UpdateSurveyMutationBody = BodyType<SurveyInput>;
+export type UpdateSurveyMutationError = ErrorType<void>;
+
+/**
+ * @summary Update survey basic info
+ */
+export const useUpdateSurvey = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSurvey>>,
+    TError,
+    { surveyId: number; data: BodyType<SurveyInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSurvey>>,
+  TError,
+  { surveyId: number; data: BodyType<SurveyInput> },
+  TContext
+> => {
+  return useMutation(getUpdateSurveyMutationOptions(options));
+};
+
+/**
+ * @summary Replace all dimensions for a survey
+ */
+export const getSetSurveyDimensionsUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/dimensions`;
+};
+
+export const setSurveyDimensions = async (
+  surveyId: number,
+  dimensionsInput: DimensionsInput,
+  options?: RequestInit,
+): Promise<DimensionsResult> => {
+  return customFetch<DimensionsResult>(getSetSurveyDimensionsUrl(surveyId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(dimensionsInput),
+  });
+};
+
+export const getSetSurveyDimensionsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setSurveyDimensions>>,
+    TError,
+    { surveyId: number; data: BodyType<DimensionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setSurveyDimensions>>,
+  TError,
+  { surveyId: number; data: BodyType<DimensionsInput> },
+  TContext
+> => {
+  const mutationKey = ["setSurveyDimensions"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setSurveyDimensions>>,
+    { surveyId: number; data: BodyType<DimensionsInput> }
+  > = (props) => {
+    const { surveyId, data } = props ?? {};
+
+    return setSurveyDimensions(surveyId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetSurveyDimensionsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setSurveyDimensions>>
+>;
+export type SetSurveyDimensionsMutationBody = BodyType<DimensionsInput>;
+export type SetSurveyDimensionsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Replace all dimensions for a survey
+ */
+export const useSetSurveyDimensions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setSurveyDimensions>>,
+    TError,
+    { surveyId: number; data: BodyType<DimensionsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof setSurveyDimensions>>,
+  TError,
+  { surveyId: number; data: BodyType<DimensionsInput> },
+  TContext
+> => {
+  return useMutation(getSetSurveyDimensionsMutationOptions(options));
+};
+
+/**
+ * @summary Generate full-factorial cards from dimensions
+ */
+export const getGenerateSurveyCardsUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/generate`;
+};
+
+export const generateSurveyCards = async (
+  surveyId: number,
+  options?: RequestInit,
+): Promise<GenerateCardsResult> => {
+  return customFetch<GenerateCardsResult>(getGenerateSurveyCardsUrl(surveyId), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getGenerateSurveyCardsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateSurveyCards>>,
+    TError,
+    { surveyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateSurveyCards>>,
+  TError,
+  { surveyId: number },
+  TContext
+> => {
+  const mutationKey = ["generateSurveyCards"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateSurveyCards>>,
+    { surveyId: number }
+  > = (props) => {
+    const { surveyId } = props ?? {};
+
+    return generateSurveyCards(surveyId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateSurveyCardsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateSurveyCards>>
+>;
+
+export type GenerateSurveyCardsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate full-factorial cards from dimensions
+ */
+export const useGenerateSurveyCards = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateSurveyCards>>,
+    TError,
+    { surveyId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateSurveyCards>>,
+  TError,
+  { surveyId: number },
+  TContext
+> => {
+  return useMutation(getGenerateSurveyCardsMutationOptions(options));
+};
+
+/**
+ * @summary List all cards for a survey
+ */
+export const getListSurveyCardsUrl = (surveyId: number) => {
+  return `/api/surveys/${surveyId}/cards`;
+};
+
+export const listSurveyCards = async (
+  surveyId: number,
+  options?: RequestInit,
+): Promise<GenerateCardsResult> => {
+  return customFetch<GenerateCardsResult>(getListSurveyCardsUrl(surveyId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSurveyCardsQueryKey = (surveyId: number) => {
+  return [`/api/surveys/${surveyId}/cards`] as const;
+};
+
+export const getListSurveyCardsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSurveyCards>>,
+  TError = ErrorType<unknown>,
+>(
+  surveyId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSurveyCards>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getListSurveyCardsQueryKey(surveyId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listSurveyCards>>> = ({
+    signal,
+  }) => listSurveyCards(surveyId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!surveyId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSurveyCards>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSurveyCardsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSurveyCards>>
+>;
+export type ListSurveyCardsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all cards for a survey
+ */
+
+export function useListSurveyCards<
+  TData = Awaited<ReturnType<typeof listSurveyCards>>,
+  TError = ErrorType<unknown>,
+>(
+  surveyId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listSurveyCards>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSurveyCardsQueryOptions(surveyId, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

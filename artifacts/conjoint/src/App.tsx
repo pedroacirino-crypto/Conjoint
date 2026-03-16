@@ -10,6 +10,7 @@ import { Home } from "@/pages/Home";
 import { Survey } from "@/pages/Survey";
 import { Analysis } from "@/pages/Analysis";
 import { Simulator } from "@/pages/Simulator";
+import { SurveyBuilder } from "@/pages/SurveyBuilder";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -38,6 +39,7 @@ function App() {
               <Layout>
                 <Switch>
                   <Route path="/" component={Home} />
+                  <Route path="/surveys/new" component={SurveyBuilder} />
                   <Route path="/analysis" component={Analysis} />
                   <Route path="/simulator" component={Simulator} />
                   <Route component={NotFound} />

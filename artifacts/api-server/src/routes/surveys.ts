@@ -10,6 +10,14 @@ import {
 } from "@workspace/db";
 import { eq, sql } from "drizzle-orm";
 
+// ─── Cartesian product helper ──────────────────────────────────────────────────
+function cartesian<T>(arrays: T[][]): T[][] {
+  return arrays.reduce<T[][]>(
+    (acc, curr) => acc.flatMap((a) => curr.map((b) => [...a, b])),
+    [[]]
+  );
+}
+
 const router: IRouter = Router();
 
 // ─── GET /api/surveys ──────────────────────────────────────────────────────────
@@ -35,6 +43,177 @@ router.get("/", async (_req, res) => {
   );
 
   res.json({ surveys: result });
+});
+
+// ─── POST /api/surveys ─────────────────────────────────────────────────────────
+router.post("/", async (req, res) => {
+  const { name, description, tasksPerRespondent } = req.body as {
+    name: string;
+    description?: string;
+    tasksPerRespondent?: number;
+  };
+
+  if (!name?.trim()) {
+    res.status(400).json({ error: "Nome da pesquisa é obrigatório" });
+    return;
+  }
+
+  const [survey] = await db
+    .insert(surveysTable)
+    .values({
+      name: name.trim(),
+      description: description?.trim() ?? null,
+      tasksPerRespondent: tasksPerRespondent ?? 10,
+      status: "draft",
+    })
+    .returning();
+
+  res.status(201).json(survey);
+});
+
+// ─── PUT /api/surveys/:id ──────────────────────────────────────────────────────
+router.put("/:id", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const { name, description, tasksPerRespondent, status } = req.body as {
+    name?: string;
+    description?: string;
+    tasksPerRespondent?: number;
+    status?: string;
+  };
+
+  const [existing] = await db
+    .select()
+    .from(surveysTable)
+    .where(eq(surveysTable.id, surveyId));
+
+  if (!existing) {
+    res.status(404).json({ error: "Pesquisa não encontrada" });
+    return;
+  }
+
+  const [updated] = await db
+    .update(surveysTable)
+    .set({
+      ...(name !== undefined ? { name: name.trim() } : {}),
+      ...(description !== undefined ? { description: description?.trim() ?? null } : {}),
+      ...(tasksPerRespondent !== undefined ? { tasksPerRespondent } : {}),
+      ...(status !== undefined ? { status } : {}),
+    })
+    .where(eq(surveysTable.id, surveyId))
+    .returning();
+
+  res.json(updated);
+});
+
+// ─── PUT /api/surveys/:id/dimensions ──────────────────────────────────────────
+// Replaces all dimensions for the survey (full upsert).
+router.put("/:id/dimensions", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const { dimensions } = req.body as {
+    dimensions: Array<{
+      key: string;
+      displayName: string;
+      isNumeric: boolean;
+      levels: Array<{ value: string | number; label: string }>;
+    }>;
+  };
+
+  if (!Array.isArray(dimensions) || dimensions.length === 0) {
+    res.status(400).json({ error: "É necessário ao menos uma dimensão" });
+    return;
+  }
+
+  for (const d of dimensions) {
+    if (!d.key || !d.displayName) {
+      res.status(400).json({ error: "Cada dimensão precisa de key e displayName" });
+      return;
+    }
+    if (!Array.isArray(d.levels) || d.levels.length < 2) {
+      res.status(400).json({ error: `Dimensão "${d.displayName}" precisa de ao menos 2 níveis` });
+      return;
+    }
+  }
+
+  // Replace all dimensions
+  await db.delete(dimensionsTable).where(eq(dimensionsTable.surveyId, surveyId));
+
+  const inserted = await db
+    .insert(dimensionsTable)
+    .values(
+      dimensions.map((d, i) => ({
+        surveyId,
+        key: d.key,
+        displayName: d.displayName,
+        isNumeric: d.isNumeric ? 1 : 0,
+        levels: d.levels,
+        sortOrder: i,
+      }))
+    )
+    .returning();
+
+  // Also wipe existing cards (dimensions changed → cards are stale)
+  await db.delete(cardsTable).where(eq(cardsTable.surveyId, surveyId));
+
+  res.json({ dimensions: inserted });
+});
+
+// ─── POST /api/surveys/:id/generate ───────────────────────────────────────────
+// Generate full-factorial cards from dimensions.
+router.post("/:id/generate", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+
+  const dimensions = await db
+    .select()
+    .from(dimensionsTable)
+    .where(eq(dimensionsTable.surveyId, surveyId))
+    .orderBy(dimensionsTable.sortOrder);
+
+  if (dimensions.length === 0) {
+    res.status(400).json({ error: "A pesquisa não possui dimensões configuradas" });
+    return;
+  }
+
+  // Delete existing cards
+  await db.delete(cardsTable).where(eq(cardsTable.surveyId, surveyId));
+
+  // Full factorial: cartesian product of all levels
+  const levelArrays = dimensions.map((d) =>
+    (d.levels as Array<{ value: string | number; label: string }>).map((l) => ({
+      key: d.key,
+      value: l.value,
+    }))
+  );
+
+  const combinations = cartesian(levelArrays);
+
+  const cardValues = combinations.map((combo) => ({
+    surveyId,
+    attributes: Object.fromEntries(combo.map(({ key, value }) => [key, value])),
+  }));
+
+  const inserted = await db.insert(cardsTable).values(cardValues).returning();
+
+  // Activate survey if still draft
+  await db
+    .update(surveysTable)
+    .set({ status: "active" })
+    .where(eq(surveysTable.id, surveyId));
+
+  res.json({
+    count: inserted.length,
+    cards: inserted.slice(0, 100),
+  });
+});
+
+// ─── GET /api/surveys/:id/cards ────────────────────────────────────────────────
+router.get("/:id/cards", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  const cards = await db
+    .select()
+    .from(cardsTable)
+    .where(eq(cardsTable.surveyId, surveyId));
+
+  res.json({ count: cards.length, cards });
 });
 
 // ─── GET /api/surveys/:id ──────────────────────────────────────────────────────

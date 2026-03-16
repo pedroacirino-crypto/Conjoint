@@ -414,5 +414,3 @@ export function Simulator() {
   );
 }
 
-// Keep formatAttrValue exported for potential reuse
-export { formatAttrValue };

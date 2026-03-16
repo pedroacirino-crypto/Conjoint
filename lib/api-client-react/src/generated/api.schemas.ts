@@ -9,9 +9,42 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface Survey {
+  id: number;
+  name: string;
+  description?: string | null;
+  tasksPerRespondent: number;
+  status: string;
+  createdAt: string;
+}
+
+export interface SurveyInput {
+  name: string;
+  description?: string | null;
+  /**
+   * @minimum 1
+   * @maximum 50
+   */
+  tasksPerRespondent?: number;
+  status?: string;
+}
+
 export interface DimensionLevel {
   value: string | number;
   label: string;
+}
+
+export interface DimensionInput {
+  key: string;
+  displayName: string;
+  isNumeric: boolean;
+  /** @minItems 2 */
+  levels: DimensionLevel[];
+}
+
+export interface DimensionsInput {
+  /** @minItems 1 */
+  dimensions: DimensionInput[];
 }
 
 export interface Dimension {
@@ -23,6 +56,25 @@ export interface Dimension {
   /** 1 = numeric dimension, 0 = categorical */
   isNumeric: number;
   sortOrder: number;
+}
+
+export interface DimensionsResult {
+  dimensions: Dimension[];
+}
+
+export interface CardAttributes {
+  [key: string]: string | number;
+}
+
+export interface SurveyCard {
+  id: number;
+  surveyId: number;
+  attributes: CardAttributes;
+}
+
+export interface GenerateCardsResult {
+  count: number;
+  cards: SurveyCard[];
 }
 
 export interface SurveySummary {
@@ -45,16 +97,6 @@ export type SurveyDetail = SurveySummary & {
   cardCount: number;
   dimensions: Dimension[];
 };
-
-export interface CardAttributes {
-  [key: string]: string | number;
-}
-
-export interface SurveyCard {
-  id: number;
-  surveyId: number;
-  attributes: CardAttributes;
-}
 
 export interface CardPair {
   cardA: SurveyCard;

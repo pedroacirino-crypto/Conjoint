@@ -42,6 +42,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SurveyListResult"
+    post:
+      operationId: createSurvey
+      tags: [surveys]
+      summary: Create a new survey (starts as draft)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurveyInput"
+      responses:
+        "201":
+          description: Survey created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Survey"
 
   /surveys/{surveyId}:
     get:
@@ -63,6 +80,94 @@ paths:
                 $ref: "#/components/schemas/SurveyDetail"
         "404":
           description: Survey not found
+    put:
+      operationId: updateSurvey
+      tags: [surveys]
+      summary: Update survey basic info
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SurveyInput"
+      responses:
+        "200":
+          description: Updated survey
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Survey"
+        "404":
+          description: Survey not found
+
+  /surveys/{surveyId}/dimensions:
+    put:
+      operationId: setSurveyDimensions
+      tags: [surveys]
+      summary: Replace all dimensions for a survey
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DimensionsInput"
+      responses:
+        "200":
+          description: Dimensions saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DimensionsResult"
+
+  /surveys/{surveyId}/generate:
+    post:
+      operationId: generateSurveyCards
+      tags: [surveys]
+      summary: Generate full-factorial cards from dimensions
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cards generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateCardsResult"
+
+  /surveys/{surveyId}/cards:
+    get:
+      operationId: listSurveyCards
+      tags: [surveys]
+      summary: List all cards for a survey
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateCardsResult"
 
   /surveys/{surveyId}/offers:
     get:
@@ -235,6 +340,86 @@ components:
       required: [status]
 
     # ── Survey schemas ──────────────────────────────────────────────────────────
+
+    Survey:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        tasksPerRespondent:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+      required: [id, name, tasksPerRespondent, status, createdAt]
+
+    SurveyInput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        tasksPerRespondent:
+          type: integer
+          minimum: 1
+          maximum: 50
+        status:
+          type: string
+      required: [name]
+
+    DimensionInput:
+      type: object
+      properties:
+        key:
+          type: string
+        displayName:
+          type: string
+        isNumeric:
+          type: boolean
+        levels:
+          type: array
+          items:
+            $ref: "#/components/schemas/DimensionLevel"
+          minItems: 2
+      required: [key, displayName, isNumeric, levels]
+
+    DimensionsInput:
+      type: object
+      properties:
+        dimensions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DimensionInput"
+          minItems: 1
+      required: [dimensions]
+
+    DimensionsResult:
+      type: object
+      properties:
+        dimensions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Dimension"
+      required: [dimensions]
+
+    GenerateCardsResult:
+      type: object
+      properties:
+        count:
+          type: integer
+        cards:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyCard"
+      required: [count, cards]
 
     DimensionLevel:
       type: object

@@ -199,14 +199,14 @@ export function Home() {
         </div>
       )}
 
-      {/* Add new — placeholder */}
+      {/* Add new */}
       <div className="mt-6">
-        <button
-          disabled
-          className="w-full py-3 border-2 border-dashed border-border rounded-xl text-sm text-muted-foreground/60 font-medium cursor-not-allowed hover:border-primary/20 transition-colors"
+        <Link
+          href="/surveys/new"
+          className="w-full py-3 border-2 border-dashed border-primary/30 rounded-xl text-sm text-primary font-medium hover:border-primary/60 hover:bg-primary/5 transition-colors flex items-center justify-center gap-2"
         >
-          + Nova pesquisa (em breve)
-        </button>
+          + Nova pesquisa
+        </Link>
       </div>
     </div>
   );

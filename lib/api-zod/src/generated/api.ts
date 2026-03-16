@@ -34,6 +34,22 @@ export const ListSurveysResponse = zod.object({
 });
 
 /**
+ * @summary Create a new survey (starts as draft)
+ */
+export const createSurveyBodyTasksPerRespondentMax = 50;
+
+export const CreateSurveyBody = zod.object({
+  name: zod.string(),
+  description: zod.string().nullish(),
+  tasksPerRespondent: zod
+    .number()
+    .min(1)
+    .max(createSurveyBodyTasksPerRespondentMax)
+    .optional(),
+  status: zod.string().optional(),
+});
+
+/**
  * @summary Get survey details with dimensions
  */
 export const GetSurveyParams = zod.object({
@@ -75,6 +91,127 @@ export const GetSurveyResponse = zod
       ),
     }),
   );
+
+/**
+ * @summary Update survey basic info
+ */
+export const UpdateSurveyParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const updateSurveyBodyTasksPerRespondentMax = 50;
+
+export const UpdateSurveyBody = zod.object({
+  name: zod.string(),
+  description: zod.string().nullish(),
+  tasksPerRespondent: zod
+    .number()
+    .min(1)
+    .max(updateSurveyBodyTasksPerRespondentMax)
+    .optional(),
+  status: zod.string().optional(),
+});
+
+export const UpdateSurveyResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().nullish(),
+  tasksPerRespondent: zod.number(),
+  status: zod.string(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Replace all dimensions for a survey
+ */
+export const SetSurveyDimensionsParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const setSurveyDimensionsBodyDimensionsItemLevelsMin = 2;
+
+export const SetSurveyDimensionsBody = zod.object({
+  dimensions: zod
+    .array(
+      zod.object({
+        key: zod.string(),
+        displayName: zod.string(),
+        isNumeric: zod.boolean(),
+        levels: zod
+          .array(
+            zod.object({
+              value: zod.union([zod.string(), zod.number()]),
+              label: zod.string(),
+            }),
+          )
+          .min(setSurveyDimensionsBodyDimensionsItemLevelsMin),
+      }),
+    )
+    .min(1),
+});
+
+export const SetSurveyDimensionsResponse = zod.object({
+  dimensions: zod.array(
+    zod.object({
+      id: zod.number(),
+      surveyId: zod.number(),
+      key: zod.string(),
+      displayName: zod.string(),
+      levels: zod.array(
+        zod.object({
+          value: zod.union([zod.string(), zod.number()]),
+          label: zod.string(),
+        }),
+      ),
+      isNumeric: zod
+        .number()
+        .describe("1 = numeric dimension, 0 = categorical"),
+      sortOrder: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Generate full-factorial cards from dimensions
+ */
+export const GenerateSurveyCardsParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const GenerateSurveyCardsResponse = zod.object({
+  count: zod.number(),
+  cards: zod.array(
+    zod.object({
+      id: zod.number(),
+      surveyId: zod.number(),
+      attributes: zod.record(
+        zod.string(),
+        zod.union([zod.string(), zod.number()]),
+      ),
+    }),
+  ),
+});
+
+/**
+ * @summary List all cards for a survey
+ */
+export const ListSurveyCardsParams = zod.object({
+  surveyId: zod.coerce.number(),
+});
+
+export const ListSurveyCardsResponse = zod.object({
+  count: zod.number(),
+  cards: zod.array(
+    zod.object({
+      id: zod.number(),
+      surveyId: zod.number(),
+      attributes: zod.record(
+        zod.string(),
+        zod.union([zod.string(), zod.number()]),
+      ),
+    }),
+  ),
+});
 
 /**
  * Returns two cards selected via inverse-frequency weighting so all pairs are sampled roughly equally.
