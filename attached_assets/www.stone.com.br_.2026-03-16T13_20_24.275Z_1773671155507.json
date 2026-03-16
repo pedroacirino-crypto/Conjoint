@@ -1,0 +1,325 @@
+{
+  "data": {
+    "branding": {
+      "colorScheme": "light",
+      "fonts": [
+        {
+          "family": "Inter",
+          "role": "body"
+        },
+        {
+          "family": "Sharon Display",
+          "role": "display"
+        }
+      ],
+      "colors": {
+        "primary": "#00A868",
+        "accent": "#00A868",
+        "background": "#FFFFFF",
+        "textPrimary": "#20252A",
+        "link": "#67707D"
+      },
+      "typography": {
+        "fontFamilies": {
+          "primary": "Inter",
+          "heading": "Sharon Display"
+        },
+        "fontStacks": {
+          "heading": [
+            "Sharon Display",
+            "sans-serif"
+          ],
+          "body": [
+            "Inter",
+            "sans-serif"
+          ],
+          "paragraph": [
+            "Inter",
+            "sans-serif"
+          ]
+        },
+        "fontSizes": {
+          "h1": "48px",
+          "h2": "32px",
+          "body": "14px"
+        }
+      },
+      "spacing": {
+        "baseUnit": 4,
+        "borderRadius": "8px"
+      },
+      "components": {
+        "buttonPrimary": {
+          "background": "#00A868",
+          "textColor": "#FFFFFF",
+          "borderRadius": "32px",
+          "borderRadiusCorners": {
+            "topLeft": "32px",
+            "topRight": "32px",
+            "bottomRight": "32px",
+            "bottomLeft": "32px"
+          },
+          "shadow": "none"
+        },
+        "buttonSecondary": {
+          "background": "#EFF4F8",
+          "textColor": "#67707D",
+          "borderRadius": "0px",
+          "borderRadiusCorners": {
+            "topLeft": "0px",
+            "topRight": "0px",
+            "bottomRight": "0px",
+            "bottomLeft": "0px"
+          },
+          "shadow": "none"
+        }
+      },
+      "images": {
+        "logo": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/7d528f2f-abff-4fb9-8a1f-93e80d911829/logo-stone.svg",
+        "favicon": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/84305dfa-093e-4f63-909d-3e6d0c6bfc2e/stone-favicon.svg",
+        "ogImage": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/97c56188-e536-4971-8fab-7d13889f5ade/stone-og-image.png",
+        "logoHref": "/"
+      },
+      "__llm_logo_reasoning": {
+        "selectedIndex": 0,
+        "reasoning": "Selected #0 because it is visible, located in the header, links to the homepage, and matches the brand name 'Stone'.",
+        "confidence": 0.9,
+        "source": "llm"
+      },
+      "__llm_button_reasoning": {
+        "primary": {
+          "index": 0,
+          "text": "Peça sua maquininha",
+          "reasoning": "Button #0 ('Peça sua maquininha') uses the brand's vibrant green color (#00A868) and is action-oriented, making it the primary CTA."
+        },
+        "secondary": {
+          "index": 5,
+          "text": "Venda por assinatura",
+          "reasoning": "Button #5 ('Venda por assinatura') has a different background color (#EFF4F8) and serves as a secondary action, fitting the criteria for a secondary button."
+        },
+        "confidence": 0.95
+      },
+      "personality": {
+        "tone": "professional",
+        "energy": "medium",
+        "targetAudience": "business owners"
+      },
+      "designSystem": {
+        "framework": "tailwind",
+        "componentLibrary": ""
+      },
+      "confidence": {
+        "buttons": 0.95,
+        "colors": 0.9,
+        "overall": 0.925
+      },
+      "__llm_metadata": {
+        "logoSelection": {
+          "llmCalled": true,
+          "llmSucceeded": true,
+          "finalSource": "llm",
+          "rawLogoSelection": {
+            "selectedLogoIndex": 0,
+            "selectedLogoReasoning": "Selected #0 because it is visible, located in the header, links to the homepage, and matches the brand name 'Stone'.",
+            "confidence": 0.9
+          }
+        },
+        "buttonClassification": {
+          "llmCalled": true,
+          "llmSucceeded": true
+        }
+      }
+    },
+    "metadata": {
+      "og:description": "Conta PJ com cartão grátis, Maquininha com taxas personalizadas, Seguros e atendimento humano em 5 segundos. Bota pra girar com a Stone.",
+      "og:title": "Stone: solução completa de vendas feita para o seu negócio | Stone",
+      "description": "Conta PJ com cartão grátis, Maquininha com taxas personalizadas, Seguros e atendimento humano em 5 segundos. Bota pra girar com a Stone.",
+      "ogUrl": "https://www.stone.com.br",
+      "twitter:card": "summary",
+      "ogTitle": "Stone: solução completa de vendas feita para o seu negócio | Stone",
+      "ogDescription": "Conta PJ com cartão grátis, Maquininha com taxas personalizadas, Seguros e atendimento humano em 5 segundos. Bota pra girar com a Stone.",
+      "twitter:image": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/97c56188-e536-4971-8fab-7d13889f5ade/stone-og-image.png",
+      "og:url": "https://www.stone.com.br",
+      "viewport": "width=device-width, initial-scale=1.0",
+      "view-transition": "same-origin",
+      "og:type": "website",
+      "language": "en",
+      "ogImage": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/97c56188-e536-4971-8fab-7d13889f5ade/stone-og-image.png",
+      "title": "Stone: solução completa de vendas feita para o seu negócio | Stone",
+      "twitter:description": "Conta PJ com cartão grátis, Maquininha com taxas personalizadas, Seguros e atendimento humano em 5 segundos. Bota pra girar com a Stone.",
+      "og:image": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/97c56188-e536-4971-8fab-7d13889f5ade/stone-og-image.png",
+      "robots": "index, follow",
+      "twitter:title": "Stone: solução completa de vendas feita para o seu negócio | Stone",
+      "favicon": "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/84305dfa-093e-4f63-909d-3e6d0c6bfc2e/stone-favicon.svg",
+      "scrapeId": "019cf6ce-0bf3-7324-a4ee-a5394675721d",
+      "sourceURL": "https://www.stone.com.br/",
+      "url": "https://www.stone.com.br/",
+      "statusCode": 200,
+      "contentType": "text/html; charset=utf-8",
+      "timezone": "America/New_York",
+      "proxyUsed": "basic",
+      "indexId": "41ac6b21-ced4-4260-ad0b-889c8e037579",
+      "creditsUsed": 1,
+      "concurrencyLimited": false
+    },
+    "images": [
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/e7c6319b-2a5b-4df9-84ad-f86cd6f80e82/logo-elo.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/375129ab-a714-4cd6-8c3a-8fd7f37f0e3e/logo-facebook.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/acfe8520-3a17-4f3d-a913-d70de1df5dc8/logo-x.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/f71de74c-434d-4d41-b7c6-a47227fe3f2c/Link-de-Pagamento.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/8f286431-7904-4172-bced-e3283738c4b1/Limite-de-conta---Mobile.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/666b0932-2c8c-4f89-bb67-266d394f9a5f/certificado-ra1000.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/88935dca-2113-46c2-b9c4-07441d80743e/ticket.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/9708dd9a-9a9f-43e7-b92d-f2b5f00d8b89/feature-image-maquininha-mobile.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/a5c9881f-5d80-4753-ba11-6df6e836407b/Raio-X.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/5e70fb3b-1a90-4b46-ad46-a6ff84e1096e/Cartao-de-Credito.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/1c63bd83-7eeb-43c0-8a22-678894ce678d/testimonials-logo-aoo-store.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/9caca155-48ae-4515-b95e-8ff3404ff172/Servico-de-Conta.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/bab9510a-bcb9-4470-8632-07d88d5fc862/logo-linkedin.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/f12f02e9-6393-4221-8696-7ae9850a115f/image-2.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/8b9a662e-25a0-43fe-a2f0-2752fb6c0eba/personal-card.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/e7d2a2ab-764f-4d1a-9722-86a5c62600b9/Limite-de-conta.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/4765231f-3f4a-475b-b3b3-31afcf131e29/qrcode-ofertas.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/6ff853a0-f66d-43bb-9eb7-fad251171244/image-4.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/34f8495e-21ba-47f8-9b9d-40b2d6ea3427/up.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/e522a7b6-b426-4f57-be40-85416508c134/testimonials-logo-reclame-aqui.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/5e70fb3b-1a90-4b46-ad46-a6ff84e1096e/Cartao-de-Credito.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/af62b5f6-6941-4a75-8d62-bfff64ffb907/vr.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/f606e9b3-cda9-40cb-8ed9-85e4cfa96b6e/logo-mastercard.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/4844424a-20fd-44aa-8fed-af85f3164f35/logo-instagram.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/907595f1-8a9c-40c3-a056-7166e252f383/Reserva-Stone.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/d292a702-e604-479a-892f-e40b1872f090/Hero-Stone-Home.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/c356877d-2fc7-4c0a-b6af-69864669ecda/Atendimento---Mobile.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/9ae3d1fd-caf9-4084-8ec5-11e726f9ddb0/Link-de-Pagamento---Mobile.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/22613a78-6ead-44bc-a083-6f1291cdc008/feature-image-maquininha-desktop.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/520cd2d2-7323-4a63-8f32-7ac5eabba7e5/Area-MEI.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/9500a6c4-8071-4eaf-bb28-e7dc70b76771/Home1.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/92b47182-37c4-4e63-8003-fa511a6f859c/Capital-de-Giro.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/6ff853a0-f66d-43bb-9eb7-fad251171244/image-4.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/666b0932-2c8c-4f89-bb67-266d394f9a5f/certificado-ra1000.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/47322567-c068-4653-bbb0-3e7bdd117e7b/cabal.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/f0d17777-c17e-48a2-bc8c-6b7feddb1ede/pluxee.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/c504bd5c-64ea-427e-9cd3-3fd9d0f6ef10/Venda-de-todas-as-formas.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/109108ea-4293-4e66-9adc-48937a63c17e/googleplay.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/9500a6c4-8071-4eaf-bb28-e7dc70b76771/Home1.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/e40562e7-ab94-4497-bc50-2e4514642918/logo-stoneco-branco.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/907595f1-8a9c-40c3-a056-7166e252f383/Reserva-Stone.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/8dbcd8a1-2328-47cf-a809-55a1c12631b3/Bate-ponto.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/60070dbf-00a6-4d2d-af50-fa5f66aa86f6/Conta-Pj-Stone.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/22613a78-6ead-44bc-a083-6f1291cdc008/feature-image-maquininha-desktop.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/0bb29644-e5e3-4aaf-914e-9e4ec7fea7f8/testimonials-logo-google-play.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/9ae3d1fd-caf9-4084-8ec5-11e726f9ddb0/Link-de-Pagamento---Mobile.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/9708dd9a-9a9f-43e7-b92d-f2b5f00d8b89/feature-image-maquininha-mobile.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/0bb29644-e5e3-4aaf-914e-9e4ec7fea7f8/testimonials-logo-google-play.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/a5c9881f-5d80-4753-ba11-6df6e836407b/Raio-X.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/9caca155-48ae-4515-b95e-8ff3404ff172/Servico-de-Conta.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/5bc4962f-40a5-4547-b4f0-3f6b6d280dfb/logo-amex.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/81599d0c-9565-4c11-93dc-fca8e4500be1/appstore.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/870d2bc2-fd93-45b9-abfe-410a687ce408/Minhas-Financas.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/883f6941-f818-4db6-95d5-55789cc387e6/testimonials-xl-user-image.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/df93bae0-e8c4-4200-a3c0-e5c0c17d0335/goodcard.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/c504bd5c-64ea-427e-9cd3-3fd9d0f6ef10/Venda-de-todas-as-formas.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/d62de17d-b3d5-4e56-98a9-dacf8fa65f56/alelo.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/f12f02e9-6393-4221-8696-7ae9850a115f/image-2.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/bb67ad16-bf12-4b8e-a92c-3d262ceb4b7e/Gestao-de-acessos.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/d292a702-e604-479a-892f-e40b1872f090/Hero-Stone-Home.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/870d2bc2-fd93-45b9-abfe-410a687ce408/Minhas-Financas.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/e7d2a2ab-764f-4d1a-9722-86a5c62600b9/Limite-de-conta.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/8dbcd8a1-2328-47cf-a809-55a1c12631b3/Bate-ponto.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/b65c67b2-4675-411d-81fa-4ec9781306db/logo-visa.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/f71de74c-434d-4d41-b7c6-a47227fe3f2c/Link-de-Pagamento.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/c356877d-2fc7-4c0a-b6af-69864669ecda/Atendimento---Mobile.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/1c63bd83-7eeb-43c0-8a22-678894ce678d/testimonials-logo-aoo-store.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/92b47182-37c4-4e63-8003-fa511a6f859c/Capital-de-Giro.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/883f6941-f818-4db6-95d5-55789cc387e6/testimonials-xl-user-image.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/7d528f2f-abff-4fb9-8a1f-93e80d911829/logo-stone.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/8f286431-7904-4172-bced-e3283738c4b1/Limite-de-conta---Mobile.png",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/a5a2950e-ca87-4b2a-b8b4-691334dde61e/logo-youtube.svg",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/e522a7b6-b426-4f57-be40-85416508c134/testimonials-logo-reclame-aqui.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/60070dbf-00a6-4d2d-af50-fa5f66aa86f6/Conta-Pj-Stone.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/4765231f-3f4a-475b-b3b3-31afcf131e29/qrcode-ofertas.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/optimized/stone/520cd2d2-7323-4a63-8f32-7ac5eabba7e5/Area-MEI.webp",
+      "https://sites-cms-deco-prd.s3.us-east-1.amazonaws.com/incoming/stone/3bb96176-2e35-428f-8cad-9943798b3631/banes-card.svg"
+    ]
+  },
+  "scrape_id": "019cf6ce-0bf3-7324-a4ee-a5394675721d",
+  "id": "k9Y9WjoaQwpDqTr1cfuFV",
+  "startedAt": "2026-03-16T13:20:24.275Z",
+  "endedAt": "2026-03-16T13:20:32.702Z",
+  "endpoint": "scrape",
+  "formState": {
+    "extractSetupCompleted": false,
+    "urls": [],
+    "extractSchema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "company_mission": {
+          "type": "string"
+        },
+        "supports_sso": {
+          "type": "boolean"
+        },
+        "is_open_source": {
+          "type": "boolean"
+        },
+        "is_in_yc": {
+          "type": "boolean"
+        }
+      }
+    },
+    "extractPrompt": "Extract the company details, following the schema.",
+    "enableWebSearch": false,
+    "constrainUrls": false,
+    "options": {
+      "onlyMainContent": false,
+      "parsePDF": true,
+      "stealthMode": false,
+      "excludeTags": [],
+      "includeTags": [],
+      "waitFor": "",
+      "timeout": "",
+      "maxAge": "2 days",
+      "ignoreSitemap": false,
+      "crawlEntireDomain": false,
+      "sitemap": "include",
+      "limit": "10",
+      "maxDepth": "",
+      "excludePaths": [],
+      "includePaths": [],
+      "includeSubdomains": false,
+      "search": "",
+      "scrapeContentFromSearchResults": true,
+      "timeBasedSearch": "",
+      "location": "",
+      "prompt": ""
+    },
+    "formats": [
+      "branding",
+      "images"
+    ],
+    "sources": [
+      "web"
+    ],
+    "categories": [],
+    "jsonSchema": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "company_name": {
+          "type": "string"
+        },
+        "company_description": {
+          "type": "string"
+        }
+      }
+    },
+    "jsonPrompt": "",
+    "agent": {},
+    "url": "www.stone.com.br/",
+    "endpoint": "scrape"
+  },
+  "status": "success",
+  "version": "goTFZOmgpgTuTCDDYzu8u",
+  "isPreview": false
+}

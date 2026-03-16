@@ -17,11 +17,11 @@ const PRICE_RATES = [1.5, 1.9, 2.3, 2.7];
 const MONTHLY_FEES = [0, 10, 20];
 
 const PALETTE = [
-  "hsl(var(--primary))",
-  "hsl(220 70% 55%)",
-  "hsl(150 55% 45%)",
-  "hsl(30 85% 55%)",
-  "hsl(280 60% 55%)",
+  "#00A868",
+  "#00875A",
+  "#34D399",
+  "#059669",
+  "#6EE7B7",
 ];
 
 interface ProductConfig {
@@ -56,7 +56,7 @@ function AttributeSelect<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
         {label}
       </label>
@@ -66,10 +66,10 @@ function AttributeSelect<T extends string>({
             key={opt.value}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "px-3 py-1.5 rounded-lg text-sm font-medium border transition-all duration-150",
+              "px-3 py-1.5 rounded-lg text-xs font-medium border transition-all duration-150",
               value === opt.value
-                ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                : "bg-muted/50 text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                ? "bg-primary text-white border-primary shadow-sm"
+                : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
             )}
           >
             {opt.label}
@@ -99,17 +99,17 @@ function ProductCard({
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.2 }}
-      className="bg-card border border-border rounded-2xl overflow-hidden"
+      className="bg-card border border-border rounded-xl overflow-hidden shadow-sm"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-muted/30">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/20">
         <div className="flex items-center gap-2">
           <span
-            className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shadow-sm"
+            className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center"
             style={{ backgroundColor: PALETTE[index % PALETTE.length] }}
           >
             {String.fromCharCode(65 + index)}
@@ -117,14 +117,14 @@ function ProductCard({
           <input
             value={product.name}
             onChange={(e) => set("name", e.target.value)}
-            className="bg-transparent font-semibold text-foreground text-sm focus:outline-none focus:ring-0 w-32"
+            className="bg-transparent font-semibold text-foreground text-sm focus:outline-none w-32"
             maxLength={20}
           />
         </div>
         {canRemove && (
           <button
             onClick={onRemove}
-            className="w-7 h-7 flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+            className="w-6 h-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -132,9 +132,9 @@ function ProductCard({
       </div>
 
       {/* Attributes */}
-      <div className="p-5 space-y-4">
+      <div className="p-4 space-y-3.5">
         {/* Taxa de Processamento */}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Taxa de Processamento
           </label>
@@ -144,10 +144,10 @@ function ProductCard({
                 key={r}
                 onClick={() => set("priceRate", r)}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-sm font-semibold border transition-all duration-150",
+                  "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150",
                   product.priceRate === r
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-muted/50 text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                    ? "bg-primary text-white border-primary shadow-sm"
+                    : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
                 )}
               >
                 {formatPercentage(r)}
@@ -177,7 +177,7 @@ function ProductCard({
         />
 
         {/* Mensalidade */}
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1.5">
           <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
             Mensalidade
           </label>
@@ -187,10 +187,10 @@ function ProductCard({
                 key={f}
                 onClick={() => set("monthlyFee", f)}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-sm font-semibold border transition-all duration-150",
+                  "px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150",
                   product.monthlyFee === f
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-muted/50 text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+                    ? "bg-primary text-white border-primary shadow-sm"
+                    : "bg-white text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
                 )}
               >
                 {f === 0 ? "Grátis" : formatCurrency(f)}
@@ -217,17 +217,17 @@ function ResultBar({
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: -10 }}
+      initial={{ opacity: 0, x: -8 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.3, delay: index * 0.07 }}
       className={cn(
         "rounded-xl p-4 border",
         isWinner
           ? "border-primary/30 bg-primary/5"
-          : "border-border bg-muted/20"
+          : "border-border bg-white"
       )}
     >
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-2.5">
         <div className="flex items-center gap-2">
           <span
             className="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center"
@@ -243,13 +243,12 @@ function ResultBar({
             </span>
           )}
         </div>
-        <span className="text-2xl font-bold tabular-nums" style={{ color }}>
+        <span className="text-xl font-bold tabular-nums" style={{ color }}>
           {result.probability.toFixed(1)}%
         </span>
       </div>
 
-      {/* Bar */}
-      <div className="w-full h-3 bg-muted rounded-full overflow-hidden">
+      <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
         <motion.div
           className="h-full rounded-full"
           style={{ backgroundColor: color }}
@@ -260,7 +259,10 @@ function ResultBar({
       </div>
 
       <div className="mt-2 text-xs text-muted-foreground">
-        Utilidade estimada: <span className="font-mono font-medium">{result.utility > 0 ? "+" : ""}{result.utility.toFixed(3)}</span>
+        Utilidade estimada:{" "}
+        <span className="font-mono font-medium">
+          {result.utility > 0 ? "+" : ""}{result.utility.toFixed(3)}
+        </span>
       </div>
     </motion.div>
   );
@@ -303,42 +305,43 @@ export function Simulator() {
   const maxProb = result ? Math.max(...result.results.map((r) => r.probability)) : 100;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-2 text-primary text-sm font-medium mb-2">
+      <div className="mb-7">
+        <div className="flex items-center gap-2 text-primary text-xs font-semibold mb-2 uppercase tracking-wide">
           <FlaskConical className="w-4 h-4" />
           Simulador de Mercado
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
+        <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
           Qual produto os clientes prefeririam?
         </h1>
-        <p className="text-muted-foreground max-w-2xl">
+        <p className="text-muted-foreground text-sm max-w-2xl">
           Configure os atributos de cada produto e o simulador usará as utilidades estimadas da pesquisa para calcular a probabilidade de escolha de cada opção.
         </p>
       </div>
 
       {/* Info banner */}
-      <div className="flex items-start gap-3 bg-muted/50 border border-border rounded-xl px-4 py-3 mb-8 text-sm text-muted-foreground">
+      <div className="flex items-start gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 mb-7 text-sm text-muted-foreground">
         <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
-        <p>
-          O simulador usa o <strong className="text-foreground">modelo logit multinomial</strong>: calcula a utilidade de cada produto com base nos coeficientes estimados na pesquisa e aplica a função softmax para gerar probabilidades de escolha.
+        <p className="text-xs leading-relaxed">
+          O simulador usa o{" "}
+          <strong className="text-foreground">modelo logit multinomial</strong>: calcula a utilidade de cada produto com base nos coeficientes estimados na pesquisa e aplica a função softmax para gerar probabilidades de escolha.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Left: product configurators */}
-        <div className="lg:col-span-3 space-y-4">
-          <div className="flex items-center justify-between mb-1">
-            <h2 className="font-semibold text-foreground">Configurar Produtos</h2>
+        <div className="lg:col-span-3 space-y-3.5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-sm text-foreground">Configurar Produtos</h2>
             <button
               onClick={addProduct}
               disabled={products.length >= 5}
               className={cn(
-                "flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-lg border transition-colors",
+                "flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-full border transition-colors",
                 products.length >= 5
                   ? "opacity-40 cursor-not-allowed border-border text-muted-foreground"
-                  : "border-primary/30 text-primary hover:bg-primary/5"
+                  : "border-primary text-primary hover:bg-primary/5"
               )}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -363,8 +366,8 @@ export function Simulator() {
             onClick={handleSimulate}
             disabled={isPending}
             className={cn(
-              "w-full py-4 rounded-xl font-bold text-base flex items-center justify-center gap-2 transition-all",
-              "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.99] shadow-md shadow-primary/20",
+              "w-full py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-2 transition-all",
+              "bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-sm",
               isPending && "opacity-70 cursor-not-allowed"
             )}
           >
@@ -384,21 +387,21 @@ export function Simulator() {
 
         {/* Right: results */}
         <div className="lg:col-span-2">
-          <h2 className="font-semibold text-foreground mb-4">Resultados da Simulação</h2>
+          <h2 className="font-semibold text-sm text-foreground mb-4">Resultados da Simulação</h2>
 
           {!result && !isPending && (
-            <div className="flex flex-col items-center justify-center text-center py-16 px-6 bg-muted/30 border border-dashed border-border rounded-2xl">
-              <FlaskConical className="w-10 h-10 text-muted-foreground/40 mb-3" />
-              <p className="text-muted-foreground text-sm">
+            <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-muted/30 border border-dashed border-border rounded-xl">
+              <FlaskConical className="w-9 h-9 text-muted-foreground/30 mb-3" />
+              <p className="text-muted-foreground text-xs">
                 Configure os produtos e clique em <strong>Simular Preferência</strong> para ver as probabilidades estimadas.
               </p>
             </div>
           )}
 
           {isPending && (
-            <div className="flex flex-col items-center justify-center text-center py-16 px-6 bg-muted/30 border border-border rounded-2xl">
-              <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
-              <p className="text-muted-foreground text-sm animate-pulse">Calculando probabilidades...</p>
+            <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-muted/30 border border-border rounded-xl">
+              <div className="w-9 h-9 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
+              <p className="text-muted-foreground text-xs">Calculando probabilidades...</p>
             </div>
           )}
 
@@ -406,10 +409,10 @@ export function Simulator() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="space-y-3"
+              className="space-y-2.5"
             >
               {result.totalChoices < 5 && (
-                <div className="flex items-start gap-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl px-4 py-3 text-sm text-yellow-800 dark:text-yellow-200 mb-4">
+                <div className="flex items-start gap-2 bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3 text-xs text-yellow-800 mb-3">
                   <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                   <p>{result.message}</p>
                 </div>
@@ -419,7 +422,7 @@ export function Simulator() {
                 <ResultBar key={r.name} result={r} index={i} maxProb={maxProb} />
               ))}
 
-              <p className="text-xs text-muted-foreground text-center pt-2">{result.message}</p>
+              <p className="text-xs text-muted-foreground text-center pt-1">{result.message}</p>
             </motion.div>
           )}
         </div>
