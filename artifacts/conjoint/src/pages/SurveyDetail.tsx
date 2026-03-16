@@ -31,6 +31,7 @@ import {
   ToggleRight,
   RotateCcw,
   Download,
+  Shuffle,
 } from "lucide-react";
 import {
   useGetSurvey,
@@ -991,6 +992,19 @@ export function SurveyDetail() {
             <Download className="w-3.5 h-3.5" />
             Baixar dados (.csv)
           </a>
+        </div>
+      )}
+
+      {/* Diagnostics link — available whenever cards exist */}
+      {(survey?.cardCount ?? 0) > 0 && (
+        <div className="mb-6">
+          <Link
+            href={`/surveys/${surveyId}/diagnostics`}
+            className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg border border-dashed border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
+          >
+            <Shuffle className="w-3.5 h-3.5" />
+            Diagnóstico de Aleatoriedade
+          </Link>
         </div>
       )}
 

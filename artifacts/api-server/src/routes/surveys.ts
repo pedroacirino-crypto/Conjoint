@@ -602,6 +602,135 @@ router.post("/:id/simulate", async (req, res) => {
   });
 });
 
+// ─── GET /api/surveys/:id/randomness-check ────────────────────────────────────
+router.get("/:id/randomness-check", async (req, res) => {
+  const surveyId = parseInt(req.params.id);
+  if (isNaN(surveyId)) { res.status(400).json({ error: "ID inválido" }); return; }
+
+  const sessions     = Math.min(2000, Math.max(10, parseInt((req.query.sessions as string)     || "200", 10)));
+  const tasksPerSess = Math.min(50,   Math.max(1,  parseInt((req.query.tasks    as string)     || "8",   10)));
+
+  const [cards, dimensions] = await Promise.all([
+    db.select().from(cardsTable).where(eq(cardsTable.surveyId, surveyId)),
+    db.select().from(dimensionsTable).where(eq(dimensionsTable.surveyId, surveyId)),
+  ]);
+
+  if (cards.length < 2) { res.status(400).json({ error: "Pesquisa precisa de pelo menos 2 cards" }); return; }
+
+  const noRepeatKeys = dimensions.filter((d) => d.noRepeatInPairs === 1).map((d) => d.key);
+  const totalPossiblePairs = (cards.length * (cards.length - 1)) / 2;
+
+  // Simulation state
+  const pairFreq = new Map<string, number>();
+  const cardFreq = new Map<number, number>();
+  const dimLevelFreq: Record<string, Record<string, number>> = {};
+  for (const dim of dimensions) dimLevelFreq[dim.key] = {};
+
+  function runSession() {
+    const seen = new Set<string>();
+    for (let task = 0; task < tasksPerSess; task++) {
+      const K = 40;
+      const candidates: Array<{ a: typeof cards[0]; b: typeof cards[0]; key: string; weight: number }> = [];
+
+      for (let attempt = 0; attempt < K * 10 && candidates.length < K; attempt++) {
+        const idxA = Math.floor(Math.random() * cards.length);
+        let idxB = Math.floor(Math.random() * (cards.length - 1));
+        if (idxB >= idxA) idxB++;
+        const a = cards[idxA], b = cards[idxB];
+        const key = `${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`;
+        if (seen.has(key)) continue;
+        if (noRepeatKeys.some((k) => String(a.attributes[k]) === String(b.attributes[k]))) continue;
+        candidates.push({ a, b, key, weight: 1 / ((pairFreq.get(key) ?? 0) + 1) });
+      }
+
+      if (candidates.length === 0) continue;
+
+      const totalW = candidates.reduce((s, c) => s + c.weight, 0);
+      let r = Math.random() * totalW;
+      let sel = candidates[candidates.length - 1];
+      for (const c of candidates) { r -= c.weight; if (r <= 0) { sel = c; break; } }
+
+      seen.add(sel.key);
+      pairFreq.set(sel.key, (pairFreq.get(sel.key) ?? 0) + 1);
+      for (const cardObj of [sel.a, sel.b]) {
+        cardFreq.set(cardObj.id, (cardFreq.get(cardObj.id) ?? 0) + 1);
+        for (const dim of dimensions) {
+          const val = String(cardObj.attributes[dim.key] ?? "—");
+          dimLevelFreq[dim.key][val] = (dimLevelFreq[dim.key][val] ?? 0) + 1;
+        }
+      }
+    }
+  }
+
+  for (let s = 0; s < sessions; s++) runSession();
+
+  // Card stats
+  const cardCounts = cards.map((c) => cardFreq.get(c.id) ?? 0);
+  const mean = cardCounts.reduce((s, v) => s + v, 0) / cardCounts.length;
+  const stdDev = Math.sqrt(cardCounts.reduce((s, v) => s + (v - mean) ** 2, 0) / cardCounts.length);
+  const cv = mean > 0 ? stdDev / mean : 0; // coefficient of variation (0 = perfect)
+
+  const cardItems = cards.map((c, i) => ({
+    id: c.id,
+    count: cardCounts[i],
+    pct: mean > 0 ? Math.round((cardCounts[i] / mean) * 1000) / 10 : 0, // % of expected
+    attributes: c.attributes,
+  })).sort((a, b) => b.count - a.count);
+
+  // Pair coverage
+  const pairCovered = pairFreq.size;
+  const pairDistrib = [...pairFreq.values()];
+  const pairMean = pairDistrib.length > 0 ? pairDistrib.reduce((s, v) => s + v, 0) / pairDistrib.length : 0;
+  const pairMax = pairDistrib.length > 0 ? Math.max(...pairDistrib) : 0;
+  const pairMin = pairDistrib.length > 0 ? Math.min(...pairDistrib) : 0;
+
+  // Attribute balance + chi-square
+  const attributeBalance = dimensions.map((dim) => {
+    const freq = dimLevelFreq[dim.key];
+    const entries = Object.entries(freq);
+    const total = entries.reduce((s, [, n]) => s + n, 0);
+    const expected = total / entries.length;
+    const chiSq = expected > 0
+      ? entries.reduce((s, [, n]) => s + (n - expected) ** 2 / expected, 0)
+      : 0;
+    const levels = entries
+      .map(([val, count]) => ({ value: val, count, pct: Math.round((count / total) * 1000) / 10 }))
+      .sort((a, b) => b.count - a.count);
+    return {
+      key: dim.key,
+      displayName: dim.displayName,
+      chiSquare: Math.round(chiSq * 100) / 100,
+      degreesOfFreedom: Math.max(0, entries.length - 1),
+      levels,
+    };
+  });
+
+  res.json({
+    sessions,
+    tasksPerSession: tasksPerSess,
+    totalTrials: sessions * tasksPerSess,
+    totalCards: cards.length,
+    totalPossiblePairs,
+    cardStats: {
+      mean: Math.round(mean * 10) / 10,
+      stdDev: Math.round(stdDev * 10) / 10,
+      cv: Math.round(cv * 1000) / 10, // as %
+      min: Math.min(...cardCounts),
+      max: Math.max(...cardCounts),
+      items: cardItems,
+    },
+    pairCoverage: {
+      covered: pairCovered,
+      total: totalPossiblePairs,
+      pct: Math.round((pairCovered / totalPossiblePairs) * 1000) / 10,
+      meanFreq: Math.round(pairMean * 10) / 10,
+      maxFreq: pairMax,
+      minFreq: pairMin,
+    },
+    attributeBalance,
+  });
+});
+
 // ─── GET /api/surveys/:id/responses ───────────────────────────────────────────
 router.get("/:id/responses", async (req, res) => {
   const surveyId = parseInt(req.params.id);

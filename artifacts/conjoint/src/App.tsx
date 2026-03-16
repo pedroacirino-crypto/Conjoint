@@ -10,6 +10,7 @@ import { Home } from "@/pages/Home";
 import { Survey } from "@/pages/Survey";
 import { Analysis } from "@/pages/Analysis";
 import { Simulator } from "@/pages/Simulator";
+import { Diagnostics } from "@/pages/Diagnostics";
 import { SurveyBuilder } from "@/pages/SurveyBuilder";
 import { SurveyDetail } from "@/pages/SurveyDetail";
 
@@ -43,6 +44,7 @@ function App() {
                   <Route path="/surveys/new" component={SurveyBuilder} />
                   <Route path="/surveys/:id/analysis" component={Analysis} />
                   <Route path="/surveys/:id/simulator" component={Simulator} />
+                  <Route path="/surveys/:id/diagnostics" component={Diagnostics} />
                   <Route path="/surveys/:id" component={SurveyDetail} />
                   <Route component={NotFound} />
                 </Switch>
