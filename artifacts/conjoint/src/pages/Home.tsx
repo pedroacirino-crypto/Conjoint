@@ -178,7 +178,7 @@ function SurveyCard({ survey, index }: { survey: SurveySummary; index: number })
               className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-lg border border-border bg-white hover:border-primary/40 hover:text-primary transition-colors text-muted-foreground"
             >
               <Download className="w-3.5 h-3.5" />
-              Baixar dados
+              Baixar dados (.xlsx)
             </a>
           </>
         )}

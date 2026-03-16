@@ -621,28 +621,23 @@ router.get("/:id/export", async (req, res) => {
     cardsMap = Object.fromEntries(cardRows.map((c) => [c.id, c.attributes]));
   }
 
+  const XLSX = await import("xlsx");
+
   const dimKeys = dimensions.map((d) => d.key);
+  const dimLabels = dimensions.map((d) => d.displayName);
 
   const sessionTaskCounter: Record<string, number> = {};
 
-  const headerCols = [
-    "sessao",
-    "tarefa",
-    "data_hora",
-    ...dimKeys.map((k) => `oferta_a_${k}`),
-    ...dimKeys.map((k) => `oferta_b_${k}`),
-    "escolha",
+  const headerRow = [
+    "Sessão",
+    "Tarefa",
+    "Data/Hora",
+    ...dimLabels.map((l) => `Oferta A — ${l}`),
+    ...dimLabels.map((l) => `Oferta B — ${l}`),
+    "Escolha",
   ];
 
-  function csvEscape(v: string | number | undefined | null): string {
-    const s = v == null ? "" : String(v);
-    if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-      return `"${s.replace(/"/g, '""')}"`;
-    }
-    return s;
-  }
-
-  const rows: string[] = [headerCols.join(",")];
+  const dataRows: (string | number)[][] = [];
 
   for (const choice of choices) {
     const sess = choice.sessionId;
@@ -653,23 +648,43 @@ router.get("/:id/export", async (req, res) => {
     const attrB = cardsMap[choice.cardBId] ?? {};
     const escolha = choice.chosenCardId === choice.cardAId ? "A" : "B";
 
-    const row = [
-      csvEscape(sess),
-      csvEscape(tarefa),
-      csvEscape(choice.createdAt ? new Date(choice.createdAt).toISOString() : ""),
-      ...dimKeys.map((k) => csvEscape(attrA[k])),
-      ...dimKeys.map((k) => csvEscape(attrB[k])),
-      csvEscape(escolha),
-    ];
-    rows.push(row.join(","));
+    dataRows.push([
+      sess,
+      tarefa,
+      choice.createdAt ? new Date(choice.createdAt).toISOString() : "",
+      ...dimKeys.map((k) => attrA[k] ?? ""),
+      ...dimKeys.map((k) => attrB[k] ?? ""),
+      escolha,
+    ]);
   }
 
-  const csv = rows.join("\n");
-  const filename = `pesquisa_${surveyId}_dados.csv`;
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([headerRow, ...dataRows]);
 
-  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  // Bold header row
+  const range = XLSX.utils.decode_range(ws["!ref"] ?? "A1");
+  for (let col = range.s.c; col <= range.e.c; col++) {
+    const cellAddr = XLSX.utils.encode_cell({ r: 0, c: col });
+    if (ws[cellAddr]) ws[cellAddr].s = { font: { bold: true } };
+  }
+
+  // Auto column widths
+  ws["!cols"] = headerRow.map((h, ci) => {
+    const maxLen = Math.max(
+      h.length,
+      ...dataRows.map((r) => String(r[ci] ?? "").length),
+    );
+    return { wch: Math.min(maxLen + 2, 50) };
+  });
+
+  XLSX.utils.book_append_sheet(wb, ws, "Respostas");
+
+  const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+  const filename = `pesquisa_${surveyId}_dados.xlsx`;
+
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-  res.send("\uFEFF" + csv);
+  res.send(buf);
 });
 
 // ─── POST /api/surveys/:id/reset ──────────────────────────────────────────────
