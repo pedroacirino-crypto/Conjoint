@@ -47,3 +47,8 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Instagram collector — cookies e dados pessoais de coleta
+scripts/ig-data/*
+!scripts/ig-data/session.example.json
+!scripts/ig-data/targets.example.txt

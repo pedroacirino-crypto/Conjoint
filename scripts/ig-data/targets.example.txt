@@ -1,0 +1,4 @@
+# Um handle por linha. Linhas com # são ignoradas. O @ é opcional.
+# Renomeie este arquivo para targets.txt e coloque os perfis-alvo reais.
+exemplo_perfil_1
+exemplo_perfil_2
